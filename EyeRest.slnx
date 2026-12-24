@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/EyeRest.App/EyeRest.App.csproj" />
+    <Project Path="src/EyeRest.Contracts/EyeRest.Contracts.csproj" />
+    <Project Path="src/EyeRest.Core/EyeRest.Core.csproj" />
+    <Project Path="src/EyeRest.Data/EyeRest.Data.csproj" />
+    <Project Path="src/EyeRest.Platform/EyeRest.Platform.csproj" />
+    <Project Path="src/EyeRest.Ui/EyeRest.Ui.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/EyeRest.Core.Tests/EyeRest.Core.Tests.csproj" />
+    <Project Path="tests/EyeRest.Data.Tests/EyeRest.Data.Tests.csproj" />
+  </Folder>
+</Solution>
