@@ -91,18 +91,18 @@
         </StackPanel>
       </Border>
 
-      <Border Style="{DynamicResource Card}">
+      <Border x:Name="StatsCard" Style="{DynamicResource Card}">
         <StackPanel>
-          <Grid Margin="0,0,0,14">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="Auto"/>
-              <ColumnDefinition/>
-            </Grid.ColumnDefinitions>
-            <TextBlock Text="LAST 7 DAYS" AutomationProperties.Name="Last 7 days" Style="{DynamicResource CardLabel}" Margin="0,1,24,0"/>
-            <TextBlock x:Name="Summary" Grid.Column="1" TextAlignment="Right" TextWrapping="Wrap" FontWeight="SemiBold"/>
-          </Grid>
-          <UniformGrid x:Name="Chart" Rows="1" Margin="-5,0"/>
-          <TextBlock Text="Share of offered breaks taken. The dashed line marks 70%." Style="{DynamicResource Caption}" FontSize="12" Margin="0,12,0,0"/>
+          <TextBlock Text="STATISTICS" AutomationProperties.Name="Statistics" Style="{DynamicResource CardLabel}"/>
+          <WrapPanel x:Name="Ranges" AutomationProperties.Name="Period" Margin="0,0,0,6"/>
+          <Border x:Name="LowNotice" Visibility="Collapsed" CornerRadius="12" BorderThickness="1" Padding="14,10" Margin="0,0,0,12"
+                  BorderBrush="{DynamicResource Alarm}" Background="{DynamicResource ErrorBg}">
+            <TextBlock x:Name="LowText" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource Alarm}"/>
+          </Border>
+          <UniformGrid x:Name="Shares" Rows="1" Margin="-6,0,-6,14"/>
+          <UniformGrid x:Name="Chart" Rows="1" Margin="-5,0" ClipToBounds="True"/>
+          <TextBlock x:Name="ChartNote" Style="{DynamicResource Caption}" FontSize="12" Margin="0,12,0,0"/>
+          <TextBlock x:Name="Summary" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,10,0,0"/>
         </StackPanel>
       </Border>
     </StackPanel>

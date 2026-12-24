@@ -140,8 +140,8 @@ internal static class Program
         overlay.SkipRequested += () => skips++;
 
         overlay.Close(); // close when not shown
-        overlay.Show(Break(20, 50), TimeSpan.FromSeconds(6));
-        overlay.Show(Break(20, 50), TimeSpan.FromSeconds(6)); // show twice
+        overlay.Show(Break(20, 50), TimeSpan.FromSeconds(6), new BreakLook(ColorTheme.Violet, null));
+        overlay.Show(Break(20, 50), TimeSpan.FromSeconds(6), new BreakLook(ColorTheme.Violet, null)); // show twice
         Console.WriteLine($"mainWindowAdopted={app.MainWindow is not null}");
 
         var tray = new TrayIcon();
@@ -192,7 +192,7 @@ internal static class Program
             Report(overlay, "after failsafe");
             app.Shutdown();
         };
-        overlay.Show(Break(0, 10), TimeSpan.Zero); // failsafe at 5 s
+        overlay.Show(Break(0, 10), TimeSpan.Zero, new BreakLook(ColorTheme.Violet, null)); // failsafe at 5 s
         var handle = overlay.Windows[0].Handle;
         Native.GetWindowRect(handle, out var rect);
         var x = (rect.Left + rect.Right) / 2;
@@ -244,6 +244,7 @@ internal static class Program
             BreakType.Eye, TimeSpan.FromMinutes(12), null, null, null);
         public DashboardStats Stats => throw new NotSupportedException();
         public BusyStatus? Busy => null;
+        public RangeStats GetRange(StatsRange range) => throw new NotSupportedException();
         public event Action? Changed { add { } remove { } }
         public void StartBreak(BreakType type) { }
         public void Pause(BreakType? type, PauseKind kind) { }

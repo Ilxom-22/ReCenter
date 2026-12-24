@@ -28,7 +28,8 @@ public sealed record EngineSnapshot(
     BreakType? NextType, TimeSpan? NextIn,    // break that will really be shown next, after T3 merging; null if none
     ActiveBreak? Current,
     BreakType? SnoozedType, TimeSpan? SnoozeRemaining,
-    bool Held = false);                       // T12: due breaks wait
+    bool Held = false,                        // T12: due breaks wait
+    bool Typing = false);                     // T13: a break is due and waits for the user to stop typing
 
 /// <summary>
 /// Deterministic state machine for PRD section 2. Single-threaded. It never reads a clock:
@@ -51,6 +52,9 @@ public interface IBreakEngine
 
     /// <summary>T12. While busy, time counts but only manual breaks are shown. May be repeated with the same value.</summary>
     void SetBusy(bool busy);
+
+    /// <summary>T13. While typing, a due break waits, but not for long. May be repeated with the same value.</summary>
+    void SetTyping(bool typing);
 
     /// <summary>T7. Called once when the user returns, with the total length of the absence.
     /// No Tick covers the absence itself.</summary>

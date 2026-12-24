@@ -94,7 +94,7 @@ function Settings($eye = @(1200, 50), $move = @(3600, 300), $long = @(9000, 900)
     @{ eye = @{ enabled = $enabled; intervalSeconds = $eye[0]; lengthSeconds = $eye[1] }
        move = @{ enabled = $enabled; intervalSeconds = $move[0]; lengthSeconds = $move[1] }
        long = @{ enabled = $enabled; intervalSeconds = $long[0]; lengthSeconds = $long[1] }
-       startWithWindows = $true; lockCountsAsBreak = $true; chimeEnabled = $false }
+       startWithWindows = $true; lockCountsAsBreak = $true; chimeEnabled = $false; waitWhileTyping = $false; pauseMedia = $false }
 }
 function State($eye = 0, $move = 0, $long = 0, $pauses = @{}, $ago = 0) {
     @{ activeSeconds = @{ eye = $eye; move = $move; long = $long }; pauses = $pauses; lastHeartbeat = (Now-Iso (-$ago)) }

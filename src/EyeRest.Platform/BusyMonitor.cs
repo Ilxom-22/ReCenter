@@ -26,17 +26,26 @@ public sealed class BusyMonitor : IBusyMonitor
         "mstsc", "msrdc", "msrdcw", "Windows365", "vmconnect", "wfica32", "CDViewer", "vmware-view", "vmware-remotemks", "vmware", "VirtualBoxVM",
     };
 
+    // A meeting in a background tab shows no title, so sound keeps it going; not for ever, as it may be music by then.
+    private static readonly TimeSpan SoundOnly = TimeSpan.FromHours(1);
+
     private readonly string _usage;
     private readonly Func<int> _screenState;
     private readonly Func<string?> _coveringApp;
     private readonly Func<HashSet<string>> _running;
+    private readonly Func<Meeting?> _onScreen;
+    private readonly Func<string, bool> _isSounding;
+    private Meeting? _meeting;
+    private long _meetingSeen;
     private readonly Dictionary<string, string> _names = [];
     private bool _fullScreen;
 
-    public BusyMonitor() : this(Usage, ScreenState, CoveringApp, RunningApps) { }
+    public BusyMonitor() : this(Usage, ScreenState, CoveringApp, RunningApps, Meetings.OnScreen, Meetings.IsSounding) { }
 
-    internal BusyMonitor(string usage, Func<int> screenState, Func<string?> coveringApp, Func<HashSet<string>> running) =>
-        (_usage, _screenState, _coveringApp, _running) = (usage, screenState, coveringApp, running);
+    internal BusyMonitor(string usage, Func<int> screenState, Func<string?> coveringApp, Func<HashSet<string>> running,
+        Func<Meeting?> onScreen, Func<string, bool> isSounding) =>
+        (_usage, _screenState, _coveringApp, _running, _onScreen, _isSounding) =
+            (usage, screenState, coveringApp, running, onScreen, isSounding);
 
     public BusyStatus? Check(AppSettings settings, bool breakOnScreen)
     {
@@ -46,6 +55,7 @@ public sealed class BusyMonitor : IBusyMonitor
 
         if (settings.HoldDuringCalls)
         {
+            if (InMeeting() is { } meeting) return new(BusyReason.Meeting, meeting.Name);
             if (User("microphone", Running) is { } speaker) return new(BusyReason.Microphone, speaker);
             if (User("webcam", Running) is { } camera) return new(BusyReason.Camera, camera);
         }
@@ -57,6 +67,14 @@ public sealed class BusyMonitor : IBusyMonitor
                 return new(BusyReason.Recording, recorder);
         }
         return settings.HoldInFullScreen && _fullScreen ? new(BusyReason.FullScreen, null) : null;
+    }
+
+    private Meeting? InMeeting()
+    {
+        var now = Environment.TickCount64;
+        if (_onScreen() is { } seen) (_meeting, _meetingSeen) = (seen, now);
+        else if (_meeting is { } last && (now - _meetingSeen > SoundOnly.TotalMilliseconds || !_isSounding(last.Process))) _meeting = null;
+        return _meeting;
     }
 
     private bool IsFullScreen()
@@ -142,9 +160,11 @@ public sealed class BusyMonitor : IBusyMonitor
         return found;
     }
 
-    private static string? ProcessName(IntPtr window)
+    internal static string? ProcessName(IntPtr window) =>
+        Native.GetWindowThreadProcessId(window, out var id) == 0 ? null : ProcessNameOf(id);
+
+    internal static string? ProcessNameOf(uint id)
     {
-        if (Native.GetWindowThreadProcessId(window, out var id) == 0) return null;
         try
         {
             using var process = Process.GetProcessById((int)id);

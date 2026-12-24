@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Interop;
 using EyeRest.Contracts;
+using EyeRest.Shared;
 
 namespace EyeRest.Platform;
 
@@ -11,14 +12,23 @@ internal partial class OverlayWindow : Window
     private readonly Func<bool> _acceptsInput;
     private bool _closing;
 
-    public OverlayWindow(bool primary, Func<bool> acceptsInput, Action snooze, Action skip)
+    public OverlayWindow(bool primary, BreakLook look, Func<bool> acceptsInput, Action snooze, Action skip)
     {
         InitializeComponent();
+        if (look.Theme != ColorTheme.Violet)
+            Resources.MergedDictionaries.Add(ThemeColors.Create(Resources.MergedDictionaries[0], look.Theme));
+        if (look.LowPercent is { } low)
+        {
+            Warning.Visibility = Visibility.Visible;
+            WarningText.Text = OverlayText.LowWarning(low);
+            SkipButton.MustHold = true;
+            SkipButton.FillColor = ((System.Windows.Media.SolidColorBrush)FindResource("ErrorBg")).Color;
+        }
         _acceptsInput = acceptsInput;
         if (!primary)
         {
             Heading.Visibility = Guidance.Visibility = Visibility.Collapsed;
-            Progress.Visibility = Buttons.Visibility = Visibility.Collapsed;
+            Progress.Visibility = Buttons.Visibility = Warning.Visibility = Visibility.Collapsed;
         }
         SnoozeButton.Click += (_, _) => { if (_acceptsInput()) snooze(); };
         SkipButton.Click += (_, _) => { if (_acceptsInput()) skip(); };
@@ -55,7 +65,7 @@ internal partial class OverlayWindow : Window
         Countdown.Text = time;
         AutomationProperties.SetName(Countdown, "Time remaining " + time);
         Progress.Value = OverlayText.Progress(current);
-        var skip = OverlayText.Skip(current.SkipCountsAsPartial);
+        var skip = OverlayText.Skip(current.SkipCountsAsPartial, SkipButton.MustHold);
         SkipButton.Content = skip;
         AutomationProperties.SetName(SkipButton, skip);
     }

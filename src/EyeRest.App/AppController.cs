@@ -11,6 +11,7 @@ public sealed class AppController : IAppController
     private static readonly TimeSpan SaveEvery = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan StatsMaxAge = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan CheckBusyEvery = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan TypingPause = TimeSpan.FromSeconds(3);
     private static readonly TimeSpan FailsafeGrace = TimeSpan.FromSeconds(3);
 
     private readonly IAppStore _store;
@@ -18,6 +19,9 @@ public sealed class AppController : IAppController
     private readonly IBreakOverlay _overlay;
     private readonly IAwayMonitor _away;
     private readonly IBusyMonitor _busyMonitor;
+    private readonly IInputMonitor _input;
+    private readonly IMediaPlayers _media;
+    private readonly IShortcut _shortcut;
     private readonly IAutostart? _autostart;
     private readonly IChime _chime;
     private readonly AppClock _clock;
@@ -32,13 +36,16 @@ public sealed class AppController : IAppController
     private long _statsAt;
     private long _savedAt = Environment.TickCount64;
     private long _busyAt;
+    private BreakType _shown;
+    private long? _closedAt; // media waits for the user to come back since then
+    private readonly Dictionary<StatsRange, RangeStats> _ranges = [];
 
     /// <param name="autostart">Null in test runs, so that they never touch the registry.</param>
     public AppController(IAppStore store, IStatsCalculator calculator, IBreakOverlay overlay, IAwayMonitor away, IBusyMonitor busyMonitor,
-        IAutostart? autostart, IChime chime, AppClock clock, ErrorLog log, double speed)
+        IInputMonitor input, IMediaPlayers media, IShortcut shortcut, IAutostart? autostart, IChime chime, AppClock clock, ErrorLog log, double speed)
     {
-        (_store, _calculator, _overlay, _away, _busyMonitor, _autostart, _chime, _clock, _log, _speed) =
-            (store, calculator, overlay, away, busyMonitor, autostart, chime, clock, log, speed);
+        (_store, _calculator, _overlay, _away, _busyMonitor, _input, _media, _shortcut, _autostart, _chime, _clock, _log, _speed) =
+            (store, calculator, overlay, away, busyMonitor, input, media, shortcut, autostart, chime, clock, log, speed);
 
         Settings = store.LoadSettings();
         foreach (var e in store.LoadHistory()) AddToHistory(e);
@@ -51,6 +58,9 @@ public sealed class AppController : IAppController
         _overlay.SkipRequested += () => Do(() => _engine.Skip(_clock.Now));
         _overlay.SnoozeRequested += () => Do(() => _engine.Snooze(_clock.Now));
         _overlay.FailsafeTriggered += OnFailsafe;
+
+        _input.WatchKeys = Settings.WaitWhileTyping;
+        _shortcut.Pressed += () => StartBreak(Snapshot.NextType ?? BreakType.Eye);
 
         _away.LockCountsAsAway = Settings.LockCountsAsBreak;
         _away.Heartbeat += OnHeartbeat;
@@ -72,13 +82,23 @@ public sealed class AppController : IAppController
             {
                 _stats = _calculator.Compute(_history, Settings, _clock.Now, TimeZoneInfo.Local);
                 _statsAt = Environment.TickCount64;
+                _ranges.Clear();
             }
             return _stats;
         }
     }
 
+    public RangeStats GetRange(StatsRange range)
+    {
+        _ = Stats; // drops outdated ranges together with itself
+        if (!_ranges.TryGetValue(range, out var stats))
+            _ranges[range] = stats = _calculator.ComputeRange(_history, range, _clock.Now, TimeZoneInfo.Local);
+        return stats;
+    }
+
     public void Start()
     {
+        _shortcut.Set(Settings.Shortcut);
         ApplyAutostart();
         CheckBusy(); // before the first heartbeat, or a break due at start would cover a meeting
         _away.Start();
@@ -93,14 +113,18 @@ public sealed class AppController : IAppController
     {
         var errors = settings.Validate();
         if (errors.Count > 0) return errors;
+        if (settings.Shortcut != Settings.Shortcut && !_shortcut.Set(settings.Shortcut))
+            return ["That keyboard shortcut is already used by another app. Choose a different one."];
         try { _store.SaveSettings(settings); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             _log.Write(e);
+            _shortcut.Set(Settings.Shortcut);
             return ["The settings could not be saved. Check that the disk is not full and that no other program is using the settings file."];
         }
         Settings = settings;
         _away.LockCountsAsAway = settings.LockCountsAsBreak;
+        _input.WatchKeys = settings.WaitWhileTyping;
         ApplyAutostart();
         _stats = null;
         Do(() => { _engine.UpdateSettings(settings); CheckBusy(); });
@@ -150,7 +174,13 @@ public sealed class AppController : IAppController
         if (Environment.TickCount64 - _busyAt >= CheckBusyEvery.TotalMilliseconds
             || _engine.GetSnapshot() is { Held: false, NextIn: { } next } && next <= delta + TimeSpan.FromSeconds(1))
             CheckBusy();
+        _engine.SetTyping(Settings.WaitWhileTyping && _input.SinceLastKey < TypingPause);
         _engine.Tick(delta, _clock.Now);
+        if (_closedAt is { } closed && _input.SinceLastInput.TotalMilliseconds < Environment.TickCount64 - closed)
+        {
+            _closedAt = null;
+            _media.Resume();
+        }
         if (_engine.GetSnapshot().Current is { } current) _overlay.Update(current);
         if (_breakRecorded || Environment.TickCount64 - _savedAt >= SaveEvery.TotalMilliseconds) SaveState();
         Changed?.Invoke();
@@ -160,22 +190,36 @@ public sealed class AppController : IAppController
     {
         _busyAt = Environment.TickCount64;
         Busy = _busyMonitor.Check(Settings, _engine.GetSnapshot().Current is not null);
+        if (Busy is not null)
+        {
+            _media.Forget(); // music must not start in a meeting
+            _closedAt = null;
+        }
         _engine.SetBusy(Busy is not null);
     }
 
     private void OnBreakStarted(ActiveBreak current)
     {
-        try { _overlay.Show(current, current.Length / _speed); }
+        _shown = current.Type;
+        _closedAt = null;
+        try { _overlay.Show(current, current.Length / _speed, new BreakLook(Settings.Theme, Stats.LowPercent)); }
         catch (Exception e)
         {
             _log.Write(e);
             AbandonBreak();
+            return;
         }
+        if (_engine.GetSnapshot().Held) return; // the user started it during a meeting
+        if (Settings.ChimeEnabled) _chime.Play();
+        if (Settings.PauseMedia) _media.Pause();
     }
 
     private void OnBreakClosed(bool completed)
     {
         _overlay.Close();
+        // After a finished move or long break the user may still be away; wait until they touch something.
+        if (completed && _shown != BreakType.Eye) _closedAt = Environment.TickCount64;
+        else _media.Resume();
         if (completed && Settings.ChimeEnabled && !_engine.GetSnapshot().Held) _chime.Play();
     }
 

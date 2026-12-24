@@ -45,9 +45,27 @@
                 <CheckBox x:Name="Lock" Style="{DynamicResource Switch}" Content="Screen lock counts as a break"/>
               </Border>
               <Border Style="{DynamicResource Tile}" Margin="6,0,6,12" Padding="16,12">
-                <CheckBox x:Name="Chime" Style="{DynamicResource Switch}" Content="Play a chime when a break ends"/>
+                <CheckBox x:Name="Chime" Style="{DynamicResource Switch}" Content="Chime when a break starts and ends"/>
+              </Border>
+              <Border Style="{DynamicResource Tile}" Margin="6,0,6,12" Padding="16,12">
+                <CheckBox x:Name="Typing" Style="{DynamicResource Switch}" Content="Wait while I am typing"
+                          AutomationProperties.HelpText="A due break waits until you stop typing, for at most a minute"/>
+              </Border>
+              <Border Style="{DynamicResource Tile}" Margin="6,0,6,12" Padding="16,12">
+                <CheckBox x:Name="Media" Style="{DynamicResource Switch}" Content="Pause music and video"
+                          AutomationProperties.HelpText="Pauses what is playing during a break and continues it afterwards"/>
               </Border>
             </UniformGrid>
+          </StackPanel>
+        </Border>
+
+        <Border Style="{DynamicResource Card}">
+          <StackPanel>
+            <TextBlock Text="COLOURS" AutomationProperties.Name="Colours" Style="{DynamicResource CardLabel}"/>
+            <WrapPanel x:Name="Themes" AutomationProperties.Name="Colour theme"/>
+            <TextBlock Text="KEYBOARD SHORTCUT" AutomationProperties.Name="Keyboard shortcut" Style="{DynamicResource CardLabel}" Margin="0,14,0,8"/>
+            <TextBlock Style="{DynamicResource Caption}" Margin="0,0,0,12" Text="Starts your next break right away, from any app."/>
+            <WrapPanel x:Name="Shortcuts" AutomationProperties.Name="Keyboard shortcut"/>
           </StackPanel>
         </Border>
 

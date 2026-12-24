@@ -12,9 +12,9 @@ using EyeRest.Ui;
 namespace UiDemo;
 
 /// <summary>
-/// UiDemo [--state normal|empty|paused|partpaused|snoozed|attention|disabled|held|waiting|settings] [--high-contrast]
-/// [--shot out.png] [--size 1164x701] [--scale 1.5] [--scroll end] [--eye-length 5] [--press "Pause breaks"] [--check]
-/// UiDemo --break eye|move|long [--elapsed 0.6] [--monitor second] --shot out.png [--size 1920x1080]
+/// UiDemo [--state normal|empty|paused|partpaused|snoozed|attention|disabled|held|waiting|low|settings] [--high-contrast]
+/// [--shot out.png] [--size 1164x701] [--scale 1.5] [--scroll end] [--theme Ocean] [--range "1 year"] [--eye-length 5] [--press "Pause breaks"] [--check]
+/// UiDemo --break eye|move|long [--elapsed 0.6] [--monitor second] --shot out.png [--size 1920x1080] [--low]
 /// </summary>
 internal static class Program
 {
@@ -27,15 +27,17 @@ internal static class Program
             return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
         }
 
+        EyeRest.Contracts.ColorTheme Theme() => Enum.Parse<EyeRest.Contracts.ColorTheme>(Option("--theme") ?? "Violet", ignoreCase: true);
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         if (args.Contains("--check")) return Checks.Run();
         if (Option("--break") is { } kind)
             return BreakShot.Save(Enum.Parse<EyeRest.Contracts.BreakType>(kind, ignoreCase: true),
                 double.Parse(Option("--elapsed") ?? "0.3", System.Globalization.CultureInfo.InvariantCulture),
-                Option("--monitor") != "second", Option("--size") ?? "1920x1080", Option("--shot")!);
+                Option("--monitor") != "second", Option("--size") ?? "1920x1080", Option("--shot")!,
+                new EyeRest.Contracts.BreakLook(Theme(), args.Contains("--low") ? 45 : null));
 
         var state = Option("--state") ?? "normal";
-        var controller = new FakeController(state);
+        var controller = new FakeController(state) { Settings = new() { Theme = Theme() } };
         var window = new MainWindow(controller);
         window.ForceHighContrast = args.Contains("--high-contrast");
         if (state == "settings") window.ShowSettings();
@@ -64,6 +66,8 @@ internal static class Program
 
         if (Option("--eye-length") is { } text)
             Descendants<TextBox>(window).First(b => System.Windows.Automation.AutomationProperties.GetName(b).StartsWith("Eye break length")).Text = text;
+        if (Option("--range") is { } range)
+            Descendants<RadioButton>(window).First(b => Equals(b.Content, range)).IsChecked = true;
         if (Option("--press") is { } button) Press(window, button);
         if (Option("--scroll") == "end")
             foreach (var viewer in Descendants<ScrollViewer>(window).Where(v => v.IsVisible))

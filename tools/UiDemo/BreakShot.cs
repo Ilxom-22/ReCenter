@@ -11,10 +11,10 @@ namespace UiDemo;
 /// <summary>Draws the break screen's content into a bitmap. The window is never shown.</summary>
 internal static class BreakShot
 {
-    public static int Save(BreakType type, double elapsed, bool primary, string sizeText, string path)
+    public static int Save(BreakType type, double elapsed, bool primary, string sizeText, string path, BreakLook look)
     {
         var size = sizeText.Split('x').Select(int.Parse).ToArray();
-        var window = new OverlayWindow(primary, () => false, () => { }, () => { });
+        var window = new OverlayWindow(primary, look, () => false, () => { }, () => { });
         var length = TimeSpan.FromSeconds(type switch { BreakType.Eye => 50, BreakType.Move => 300, _ => 900 });
         window.Render(new ActiveBreak(type, BreakSource.Scheduled, length * elapsed, length));
 

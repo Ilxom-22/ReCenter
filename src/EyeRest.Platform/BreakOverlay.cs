@@ -20,6 +20,7 @@ public sealed class BreakOverlay : IBreakOverlay
     private volatile bool _failed;
     private DispatcherTimer? _keeper;
     private ActiveBreak? _current;
+    private BreakLook _look = new(ColorTheme.Violet, null);
     private long _shownAt;
 
     // A hung window must not be swapped for a "ghost" that the failsafe cannot hide.
@@ -34,7 +35,7 @@ public sealed class BreakOverlay : IBreakOverlay
 
     private bool AcceptsInput => Environment.TickCount64 - _shownAt >= KeyFilter.InputGrace.TotalMilliseconds;
 
-    public void Show(ActiveBreak current, TimeSpan failsafeAfter)
+    public void Show(ActiveBreak current, TimeSpan failsafeAfter, BreakLook look)
     {
         var lifetime = (failsafeAfter > TimeSpan.Zero ? failsafeAfter : TimeSpan.Zero) + FailsafeMargin;
         if (_windows.Count > 0 && !_failed)
@@ -47,6 +48,7 @@ public sealed class BreakOverlay : IBreakOverlay
 
         Close();
         _current = current;
+        _look = look;
         _failed = false;
         _shownAt = long.MaxValue;   // no input until the cover is up
         try
@@ -157,7 +159,7 @@ public sealed class BreakOverlay : IBreakOverlay
                 _windows[i].Place(monitors[i]);
                 continue;
             }
-            var window = new OverlayWindow(i == 0, () => AcceptsInput,
+            var window = new OverlayWindow(i == 0, _look, () => AcceptsInput,
                 () => SnoozeRequested?.Invoke(), () => SkipRequested?.Invoke());
             _windows.Add(window);
             // The second counts from when the user can actually see the screen.

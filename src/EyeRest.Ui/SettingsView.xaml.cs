@@ -27,12 +27,32 @@ public partial class SettingsView : UserControl
         Long.Configure("Long break", "Leave the computer.",
             new Field([120, 150, 180], "min", 60, Minutes(30, 480)), new Field([10, 15, 20], "min", 60, Minutes(5, 60)));
         foreach (var editor in new[] { Eye, Move, Long }) editor.Edited += OnEdited;
-        foreach (var box in new[] { Calls, Recording, FullScreen, Autostart, Lock, Chime })
+        foreach (var theme in Enum.GetValues<ColorTheme>()) AddChoice(Themes, theme, theme.ToString(), $"{theme} colours");
+        foreach (var shortcut in Enum.GetValues<BreakShortcut>())
+            AddChoice(Shortcuts, shortcut, Format.Name(shortcut), $"Shortcut {Format.Name(shortcut)}");
+        foreach (var box in new[] { Calls, Recording, FullScreen, Autostart, Lock, Chime, Typing, Media })
         {
             box.Checked += (_, _) => OnEdited();
             box.Unchecked += (_, _) => OnEdited();
         }
     }
+
+    private void AddChoice<T>(Panel panel, T value, string text, string spoken)
+    {
+        var chip = new RadioButton { Content = text, Tag = null, DataContext = value };
+        AutomationProperties.SetName(chip, spoken);
+        chip.SetResourceReference(StyleProperty, "Chip");
+        chip.Checked += (_, _) => OnEdited();
+        panel.Children.Add(chip);
+    }
+
+    private static void Choose<T>(Panel panel, T value)
+    {
+        foreach (RadioButton chip in panel.Children) chip.IsChecked = Equals(chip.DataContext, value);
+    }
+
+    private static T Chosen<T>(Panel panel) =>
+        (T)panel.Children.Cast<RadioButton>().First(c => c.IsChecked == true).DataContext;
 
     private static string Minutes(int from, int to) => TimeText.Range(TimeSpan.FromMinutes(from), TimeSpan.FromMinutes(to));
 
@@ -64,6 +84,10 @@ public partial class SettingsView : UserControl
         Autostart.IsChecked = settings.StartWithWindows;
         Lock.IsChecked = settings.LockCountsAsBreak;
         Chime.IsChecked = settings.ChimeEnabled;
+        Typing.IsChecked = settings.WaitWhileTyping;
+        Media.IsChecked = settings.PauseMedia;
+        Choose(Themes, settings.Theme);
+        Choose(Shortcuts, settings.Shortcut);
         Calls.IsChecked = settings.HoldDuringCalls;
         Recording.IsChecked = settings.HoldDuringRecording;
         FullScreen.IsChecked = settings.HoldInFullScreen;
@@ -85,6 +109,10 @@ public partial class SettingsView : UserControl
             StartWithWindows = Autostart.IsChecked == true,
             LockCountsAsBreak = Lock.IsChecked == true,
             ChimeEnabled = Chime.IsChecked == true,
+            WaitWhileTyping = Typing.IsChecked == true,
+            PauseMedia = Media.IsChecked == true,
+            Theme = Chosen<ColorTheme>(Themes),
+            Shortcut = Chosen<BreakShortcut>(Shortcuts),
             HoldDuringCalls = Calls.IsChecked == true,
             HoldDuringRecording = Recording.IsChecked == true,
             HoldInFullScreen = FullScreen.IsChecked == true,

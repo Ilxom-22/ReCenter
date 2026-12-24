@@ -12,12 +12,47 @@ internal static class Format
         _ => "Long",
     };
 
+    public static string Name(StatsRange range) => range switch
+    {
+        StatsRange.Today => "Today",
+        StatsRange.Week => "7 days",
+        StatsRange.Month1 => "1 month",
+        StatsRange.Months3 => "3 months",
+        StatsRange.Months6 => "6 months",
+        StatsRange.Year => "1 year",
+        _ => "All time",
+    };
+
+    public static string Name(BreakShortcut shortcut) => shortcut switch
+    {
+        BreakShortcut.CtrlAltR => "Ctrl+Alt+R",
+        BreakShortcut.CtrlAltE => "Ctrl+Alt+E",
+        BreakShortcut.CtrlShiftF9 => "Ctrl+Shift+F9",
+        _ => "Off",
+    };
+
+    public static string Dates(DateOnly from, DateOnly to)
+    {
+        static string Day(DateOnly d, string format) => d.ToString(format, System.Globalization.CultureInfo.InvariantCulture);
+        return from == to ? Day(from, "ddd d MMM yyyy") : $"{Day(from, from.Year == to.Year ? "d MMM" : "d MMM yyyy")} to {Day(to, "d MMM yyyy")}";
+    }
+
+    /// <summary>Under a bar: the day, or where its week, month or year begins.</summary>
+    public static string BarLabel(RangeBar bar, IReadOnlyList<RangeBar> all)
+    {
+        var last = all[^1];
+        var span = last.To.DayNumber - all[0].From.DayNumber + 1;
+        var format = span <= 7 ? "ddd" : span <= 190 ? "d MMM" : span <= 3 * 366 ? "MMM" : "yyyy";
+        return span <= 7 && bar == last ? "Today" : bar.From.ToString(format, System.Globalization.CultureInfo.InvariantCulture);
+    }
+
     /// <summary>Why breaks are held back (T12). null = it has just ended.</summary>
     public static string Hold(BusyStatus? busy)
     {
         if (busy is null) return "Smart mode: you seem to be done. Breaks come back within 30 seconds.";
         var why = busy.Reason switch
         {
+            BusyReason.Meeting => $"you are in a {busy.App} meeting",
             BusyReason.Microphone => $"{busy.App ?? "An app"} is using the microphone",
             BusyReason.Camera => $"{busy.App ?? "An app"} is using the camera",
             BusyReason.Recording => $"{busy.App ?? "An app"} is recording or sharing the screen",

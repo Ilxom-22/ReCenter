@@ -63,6 +63,7 @@ internal sealed class ScenarioRunner
             case "snooze": _engine.Snooze(_now); break;
             case "pause": _engine.Pause(type, Parse<PauseKind>(step["kind"]!), _now); break;
             case "busy": _engine.SetBusy((bool)step["on"]!); break;
+            case "typing": _engine.SetTyping((bool)step["on"]!); break;
             case "resume": _engine.Resume(type, _now); break;
             case "updateSettings":
                 Override(step["settings"]!.AsObject());
@@ -159,6 +160,9 @@ internal sealed class ScenarioRunner
                     break;
                 case "held":
                     Assert.True((bool)value! == snapshot.Held, $"{at}: got {snapshot.Held}");
+                    break;
+                case "typing":
+                    Assert.True((bool)value! == snapshot.Typing, $"{at}: got {snapshot.Typing}");
                     break;
                 case "remaining":
                     Match(value, ByType(snapshot, t => t.Remaining?.TotalSeconds), at);

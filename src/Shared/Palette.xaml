@@ -49,6 +49,9 @@
   <SolidColorBrush x:Key="Good" po:Freeze="True" Color="#7FE0C3"/>
   <SolidColorBrush x:Key="Error" po:Freeze="True" Color="#FFB4AB"/>
 
+  <SolidColorBrush x:Key="Alarm" po:Freeze="True" Color="#FF6B6B"/>
+  <SolidColorBrush x:Key="ErrorBg" po:Freeze="True" Color="#4A2030"/>
+
   <!-- Controls. AccentFill is a shade darker than the usual violet so white text reaches 4.5:1. -->
   <SolidColorBrush x:Key="AccentFill" po:Freeze="True" Color="#8252F0"/>
   <SolidColorBrush x:Key="OnAccent" po:Freeze="True" Color="#FFFFFF"/>

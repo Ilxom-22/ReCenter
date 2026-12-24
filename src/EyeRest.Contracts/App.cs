@@ -6,6 +6,7 @@ public interface IAppController
     AppSettings Settings { get; }
     EngineSnapshot Snapshot { get; }
     DashboardStats Stats { get; }
+    RangeStats GetRange(StatsRange range);
     /// <summary>Why breaks are being held back right now (T12); null when nothing is going on.</summary>
     BusyStatus? Busy { get; }
     /// <summary>About once a second and after every change.</summary>
@@ -21,11 +22,14 @@ public interface IAppController
     void Quit();
 }
 
+/// <summary>LowPercent = T14: shown as a warning, and Skip has to be held. null = all is well.</summary>
+public sealed record BreakLook(ColorTheme Theme, int? LowPercent);
+
 /// <summary>Break screen over all monitors (PRD 3.1).</summary>
 public interface IBreakOverlay
 {
     /// <summary>Shows the cover and arms an independent failsafe that closes it 5 s after failsafeAfter.</summary>
-    void Show(ActiveBreak current, TimeSpan failsafeAfter);
+    void Show(ActiveBreak current, TimeSpan failsafeAfter, BreakLook look);
     void Update(ActiveBreak current);
     void Close();
     event Action? SkipRequested;
@@ -55,7 +59,7 @@ public interface ITrayIcon : IDisposable
     event Action? OpenRequested;
 }
 
-public enum BusyReason { Microphone, Camera, Recording, FullScreen }
+public enum BusyReason { Meeting, Microphone, Camera, Recording, FullScreen }
 
 /// <summary>App = display name of the program responsible, when known.</summary>
 public sealed record BusyStatus(BusyReason Reason, string? App);
@@ -72,6 +76,33 @@ public interface IAutostart
 {
     bool IsEnabled { get; }
     void Set(bool enabled);
+}
+
+/// <summary>When the keyboard or mouse was last used. Never which key.</summary>
+public interface IInputMonitor : IDisposable
+{
+    /// <summary>Keys are only noticed while this is on.</summary>
+    bool WatchKeys { get; set; }
+    TimeSpan SinceLastKey { get; }
+    /// <summary>Keyboard, mouse or touch.</summary>
+    TimeSpan SinceLastInput { get; }
+}
+
+/// <summary>Other apps' music and video. Calls return at once and never throw.</summary>
+public interface IMediaPlayers
+{
+    void Pause();
+    /// <summary>Continues only what Pause stopped and nobody has touched since.</summary>
+    void Resume();
+    /// <summary>Leaves what Pause stopped as it is.</summary>
+    void Forget();
+}
+
+public interface IShortcut : IDisposable
+{
+    /// <summary>False when another app already uses it; the previous one then stays.</summary>
+    bool Set(BreakShortcut shortcut);
+    event Action? Pressed;
 }
 
 public interface IChime { void Play(); }

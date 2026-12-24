@@ -5,6 +5,11 @@ public enum BreakType { Eye = 0, Move = 1, Long = 2 }
 
 public sealed record BreakTypeSettings(bool Enabled, int IntervalSeconds, int LengthSeconds);
 
+/// <summary>Starts the next break from any app. The numbers never change: they are only names in settings.json.</summary>
+public enum BreakShortcut { None, CtrlAltR, CtrlAltE, CtrlShiftF9 }
+
+public enum ColorTheme { Violet, Ocean, Forest, Rose, Amber, Graphite }
+
 public sealed record AppSettings
 {
     public BreakTypeSettings Eye { get; init; } = new(true, 20 * 60, 50);
@@ -13,6 +18,10 @@ public sealed record AppSettings
     public bool StartWithWindows { get; init; } = true;
     public bool LockCountsAsBreak { get; init; } = true;
     public bool ChimeEnabled { get; init; } = true;
+    public bool WaitWhileTyping { get; init; } = true;
+    public bool PauseMedia { get; init; } = true;
+    public BreakShortcut Shortcut { get; init; } = BreakShortcut.CtrlAltR;
+    public ColorTheme Theme { get; init; }
     // Smart mode (T12): when breaks are held back.
     public bool HoldDuringCalls { get; init; } = true;
     public bool HoldDuringRecording { get; init; } = true;

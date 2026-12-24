@@ -77,18 +77,24 @@ These rules are the heart of the product. The engine must follow them exactly.
 
 | Setting | Detected by |
 |---|---|
-| In calls and meetings | an app is using the microphone or camera, as noted by Windows |
+| In calls and meetings | a Google Meet, Zoom or Teams meeting window is open (recognised by its title), or an app is using the microphone or camera, as noted by Windows. When a meeting in a browser tab goes out of view, it still counts while that browser keeps playing sound, for at most an hour |
 | While recording the screen | an app is capturing the screen, as noted by Windows, or a known recorder (such as OBS) is open |
 | In full-screen apps | Windows reports a full-screen app, game or presentation. Remote Desktop and virtual machines do not count, because people work in them full screen |
 
 - A due break waits. Once 30 s have passed without being busy, the largest due break appears (T3). Shorter gaps change nothing.
 - If the user becomes busy during a scheduled break, it closes, is not recorded, and stays due. A manual break stays, and can be started while busy.
 - A snooze that ends while busy waits too. Sleep is credited as usual.
-- Not detected: screen recorders that use neither of the above, and calls listened to on a phone.
+- Not detected: screen recorders that use neither of the above, meetings inside a remote desktop when it does not use this computer's microphone, and calls on a phone.
+
+**T13. Typing.** A due scheduled or snoozed break waits while the user types and appears once no key has been pressed for 3 s, but at most 60 s after it could first have appeared. Smart mode comes first; the 60 s start after it. Only the time of the last key press is noted, never the key. Can be turned off (on by default).
+
+**T14. Adherence.** Percentage taken = (full + partial) / (full + partial + skipped). The goal is 60%. Below it, with at least 5 breaks offered, adherence is low. While the last 7 days (all types together) are low, the break screen shows a red warning and **Skip** has to be held for 2.5 s. A screen reader's press counts without holding. Snooze is unchanged.
+
+**T15. Media.** When a break starts, music and video known to Windows' media controls are paused; what was paused, and nothing else, continues afterwards. After a finished move or long break it waits until the user touches the mouse or keyboard. In a meeting nothing is paused or continued. Can be turned off (on by default).
 
 ## 3. Screens
 
-Visual style: always dark, one window, system font, one violet accent. The page is a dark diagonal gradient with a violet glow at the top left and a teal glow at the lower right; content sits on rounded, faintly bordered cards with inner tiles. Windows light mode is not followed; Windows high contrast replaces all colours with the system ones. Text meets WCAG AA contrast, keyboard focus is always visible, and there is no blur, shadow, window transparency or animation. The title bar is dark. The window opens at about 1180 x 740 (never larger than the work area) and stacks its cards when narrow. The palette lives in `src/Shared/Palette.xaml`, compiled into both the window and the break screen.
+Visual style: always dark, one window, system font, one accent colour. Six colour themes (Violet, Ocean, Forest, Rose, Amber, Graphite) turn the hues of one palette and keep each colour's brightness, so contrast is the same in all; warnings keep their colours. The page is a dark diagonal gradient with a violet glow at the top left and a teal glow at the lower right; content sits on rounded, faintly bordered cards with inner tiles. Windows light mode is not followed; Windows high contrast replaces all colours with the system ones. Text meets WCAG AA contrast, keyboard focus is always visible, and there is no blur, shadow, window transparency or animation. The title bar is dark. The window opens at about 1180 x 740 (never larger than the work area) and stacks its cards when narrow. The palette lives in `src/Shared/Palette.xaml`, compiled into both the window and the break screen.
 
 **Time values.** Everywhere a length of time is shown, one hour or more is written as `h:mm h` (`1:00 h`, `2:11 h`, `10:05 h`), with the seconds cut off, not rounded. Under an hour, countdowns are `m:ss` (plain seconds on the break screen under a minute) and durations are `42 min` or `45 s`. Times of day (`until 14:30`) are not lengths of time. Screen-reader names may say it in words ("2 hours 11 minutes"). Boxes for values in minutes show `h:mm` from 60 minutes and accept minutes or `h:mm`. This rule also applies to the planned Android version.
 
@@ -99,14 +105,14 @@ Visual style: always dark, one window, system font, one violet accent. The page 
 - Once 50% has passed, the Skip caption becomes "Skip (counts as partial)", so the rule is visible.
 - Blocks the mouse and keyboard from reaching other apps, including Win, Alt+Tab, Alt+F4, Alt+Esc and Ctrl+Esc.
 - Ignores the keyboard for the first second and gives no button initial focus, so someone mid-sentence cannot skip by accident. After that, Tab and Enter work.
-- Closes by itself at zero with a soft chime, because the user may be away from the desk. The chime can be turned off **[A]**.
+- A soft chime plays when the break starts and when it reaches zero, because the user may be away from the desk. The chime can be turned off **[A]**.
 - **Safety:** a fault must never leave the screen locked. If the app crashes, the cover and keyboard block disappear with it. An independent timer force-closes the screen 5 s after its planned end.
 
 **Windows limits that cannot be removed:** Ctrl+Alt+Del always works, and games in exclusive fullscreen may not be covered.
 
 ### 3.2 Dashboard
 
-Layout: a header with the title and a Dashboard / Settings pill group; a large next-break card with Today beside it; then the three break types, Needs attention and Last 7 days as full-width cards.
+Layout: a header with the title and a Dashboard / Settings pill group; a large next-break card with Today beside it; then the three break types, Needs attention and Statistics as full-width cards.
 
 1. **Next break**: large countdown and type with one line of guidance; a separate card shows the countdown, Off or Paused for each of the three types. Shows paused, snoozed or held (T12, with the reason) state instead when relevant.
 2. **Start now**: Eye, Move, Long.
@@ -117,13 +123,13 @@ Layout: a header with the title and a Dashboard / Settings pill group; a large n
    - Fewer than half of today's breaks taken (after at least 4)
    - 3 or more snoozes in the last 2 hours
 5. **Today**: screen time; breaks taken (full + partial) out of breaks offered; per-type counts; skipped; snoozed; longest stretch without a break; time since last standing up.
-6. **Last 7 days**: a bar per day of percentage taken (a track with a dashed 70% line), with average daily screen time, and current streak of days at 70% or more. Days with no data are shown as empty, not 0%, and do not break the streak.
+6. **Statistics** for today, 7 days (first shown), 1, 3 or 6 months, 1 year or all time: percentage taken for all breaks and for each type, in red when low (T14) with a red notice; a bar per day (up to a month), week (up to 6 months), month (up to 3 years) or year, with a dashed line at the 60% goal; average daily screen time; and the current streak of days at 70% or more. Periods with no data are shown as empty, not 0%, and do not break the streak.
 
 *Percentage taken* = (full + partial) / (full + partial + skipped). Sleep-derived and manual breaks count as taken. Wording stays factual and makes no medical claims.
 
 ### 3.3 Settings
 
-One page of cards: one per break type showing the current values, presets and a custom box, then smart mode (T12), general switches and data. Save and Cancel stay visible at the bottom. Enabled, interval and length per type; start with Windows (on); screen lock counts as a break (on); chime (on); reset to defaults; delete all history (with confirmation).
+One page of cards: one per break type showing the current values, presets and a custom box, then smart mode (T12), general switches and data. Save and Cancel stay visible at the bottom. Enabled, interval and length per type; start with Windows (on); screen lock counts as a break (on); chime (on); wait while typing (on, T13); pause music and video (on, T15); colour theme (Violet); keyboard shortcut that starts the next break from any app (Ctrl+Alt+R, Ctrl+Alt+E, Ctrl+Shift+F9 or off; one that another app uses is refused); reset to defaults; delete all history (with confirmation).
 
 Saving shows a toast at the bottom of the page: "Settings saved." for 4 s, or why they were not saved for 10 s. It can be dismissed and is read out by screen readers. After a failure the reason also stays beside the Save button.
 
@@ -168,7 +174,7 @@ The lead (Opus) defines interfaces, reviews every result and integrates. Sonnet 
 | Step | Owner | Work | Done when |
 |---|---|---|---|
 | 0 | Lead | Install SDK, create solution and local git repository, define shared interfaces | Empty solution builds |
-| 1a | Sonnet A | Engine and scenario files (section 2) | Every rule T1-T11 has passing scenarios |
+| 1a | Sonnet A | Engine and scenario files (section 2) | Every rule T1-T13 has passing scenarios |
 | 1b | Sonnet B | Statistics and storage | Unit tests pass, including damaged files and midnight |
 | 1c | Sonnet C | Break screen, keyboard block, tray, sleep/lock detection, autostart | Works against a fake engine |
 | 1d | Sonnet D | Dashboard, settings, theme | Works against fake data |

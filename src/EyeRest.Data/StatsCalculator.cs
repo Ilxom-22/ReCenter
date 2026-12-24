@@ -8,6 +8,9 @@ public sealed class StatsCalculator : IStatsCalculator
     private const int StreakPercent = 70;
     private static readonly TimeSpan RecentSnoozes = TimeSpan.FromHours(2);
 
+    public RangeStats ComputeRange(IReadOnlyList<HistoryEvent> history, StatsRange range, DateTimeOffset now, TimeZoneInfo zone) =>
+        RangeCalculator.Compute(history, range, now, zone);
+
     public DashboardStats Compute(IReadOnlyList<HistoryEvent> history, AppSettings settings, DateTimeOffset now, TimeZoneInfo zone)
     {
         var today = DateOf(now, zone);

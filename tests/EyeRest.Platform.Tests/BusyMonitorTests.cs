@@ -9,9 +9,11 @@ public sealed class BusyMonitorTests : IDisposable
     private readonly HashSet<string> _running = new(StringComparer.OrdinalIgnoreCase);
     private int _screen = 5;
     private string? _front;
+    private Meeting? _meeting;
+    private bool _sound;
     private readonly BusyMonitor _monitor;
 
-    public BusyMonitorTests() => _monitor = new BusyMonitor(_root, () => _screen, () => _front, () => _running);
+    public BusyMonitorTests() => _monitor = new BusyMonitor(_root, () => _screen, () => _front, () => _running, () => _meeting, _ => _sound);
 
     public void Dispose() => Registry.CurrentUser.DeleteSubKeyTree(_root, false);
 
@@ -23,6 +25,39 @@ public sealed class BusyMonitorTests : IDisposable
     }
 
     private BusyStatus? Check(AppSettings? settings = null, bool onScreen = false) => _monitor.Check(settings ?? new AppSettings(), onScreen);
+
+    [Fact]
+    public void Meeting_without_microphone_lasts_while_its_window_shows_or_its_sound_goes_on()
+    {
+        _meeting = new Meeting("Google Meet", "chrome");
+        Assert.Equal(new BusyStatus(BusyReason.Meeting, "Google Meet"), Check());
+        Assert.Null(Check(new AppSettings { HoldDuringCalls = false }));
+        Check();
+        (_meeting, _sound) = (null, true); // another tab is in front
+        Assert.NotNull(Check());
+        _sound = false;
+        Assert.Null(Check());
+        _sound = true; // music later on is not a meeting
+        Assert.Null(Check());
+    }
+
+    [Theory]
+    [InlineData("Meet - abc-defg-hij - Google Chrome", "chrome", "Google Meet")]
+    [InlineData("Meet – Weekly sync", "msedge", "Google Meet")]
+    [InlineData("(2) Meet – abc-defg-hij - Google Chrome", "chrome", "Google Meet")]
+    [InlineData("meet.google.com - Picture in picture", "chrome", "Google Meet")]
+    [InlineData("Google Meet - Google Chrome", "chrome", null)] // the start page
+    [InlineData("Meet the team - Google Chrome", "chrome", null)]
+    [InlineData("Meet - notes.txt", "notepad", null)]
+    [InlineData("Zoom Meeting", "Zoom", "Zoom")]
+    [InlineData("Zoom Workplace", "Zoom", null)]
+    [InlineData("Meeting with Ann | Microsoft Teams", "ms-teams", "Microsoft Teams")]
+    [InlineData("Chat | Ann | Microsoft Teams", "ms-teams", null)]
+    public void Meeting_titles(string title, string process, string? meeting) =>
+        Assert.Equal(meeting, Meetings.Match(title, () => process)?.Name);
+
+    [Fact]
+    public void Sound_check_works_on_this_computer() => Assert.False(Meetings.IsSounding("no such program"));
 
     [Fact]
     public void Nothing_going_on() => Assert.Null(Check());

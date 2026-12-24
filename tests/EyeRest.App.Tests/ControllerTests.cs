@@ -31,7 +31,7 @@ public class ControllerTests
     [Theory]
     [InlineData(true, 1)]
     [InlineData(false, 0)]
-    public void Chime_only_on_a_completed_break_and_only_if_enabled(bool enabled, int plays)
+    public void Chime_at_every_start_and_at_the_end_of_a_completed_break(bool enabled, int each)
     {
         using var r = new ControllerRig(new FakeStore { Settings = new AppSettings { ChimeEnabled = enabled } });
         r.Controller.StartBreak(BreakType.Eye);
@@ -42,10 +42,10 @@ public class ControllerTests
         r.Controller.StartBreak(BreakType.Eye);
         r.Away.Leave();
         r.Away.Return(600);
-        Assert.Equal(0, r.Chime.Plays);
+        Assert.Equal(3 * each, r.Chime.Plays);
         r.Controller.StartBreak(BreakType.Eye);
         r.Away.Beat(50);
-        Assert.Equal(plays, r.Chime.Plays);
+        Assert.Equal(5 * each, r.Chime.Plays);
     }
 
     [Fact]

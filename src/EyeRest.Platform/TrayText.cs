@@ -18,6 +18,7 @@ internal static class TrayText
         if (s.Current is { } current) return $"{OverlayText.Name(current.Type)} in progress";
         if (s.Held && (s.SnoozeRemaining ?? s.NextIn) is { } due)
             return due > TimeSpan.Zero ? $"Smart mode: breaks on hold, next one due {In(due)}" : "Smart mode: a break is waiting";
+        if (s.Typing) return "A break starts when you stop typing";
         if (s.SnoozedType is { } snoozed)
             return $"{OverlayText.Name(snoozed)} snoozed, returns {In(s.SnoozeRemaining ?? TimeSpan.Zero)}";
 

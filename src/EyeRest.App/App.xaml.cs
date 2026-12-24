@@ -16,6 +16,8 @@ public partial class App : System.Windows.Application
     private AwayMonitor? _away;
     private BreakOverlay? _overlay;
     private TrayIcon? _tray;
+    private InputMonitor? _input;
+    private Hotkey? _shortcut;
     private MainWindow? _window;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -48,7 +50,10 @@ public partial class App : System.Windows.Application
 
         _overlay = new BreakOverlay();
         _away = new AwayMonitor(options.Speed);
+        _input = new InputMonitor();
+        _shortcut = new Hotkey();
         _controller = new AppController(new AppStore(options.DataDirectory), new StatsCalculator(), _overlay, _away, new BusyMonitor(),
+            _input, new MediaPlayers(), _shortcut,
             options.IsDefaultDirectory ? new Autostart() : null, new Chime(), new AppClock(options.Speed), log, options.Speed);
         _controller.QuitRequested += Quit;
 
@@ -86,6 +91,8 @@ public partial class App : System.Windows.Application
         _overlay?.Close();
         _tray?.Dispose();
         _away?.Dispose();
+        _input?.Dispose();
+        _shortcut?.Dispose();
         _instance?.Dispose();
         base.OnExit(e);
     }

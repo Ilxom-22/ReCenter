@@ -8,7 +8,8 @@ using EyeRest.Contracts;
 
 namespace EyeRest.Ui;
 
-/// <summary>One day of the 7-day chart: a wide track with its bar, then the day and the percentage.
+/// <summary>One bar of the adherence chart: a wide track with its bar, then its label and the percentage.
+/// With many bars there is only room for the bar and, here and there, a label.
 /// A UserControl so that screen readers can reach it.</summary>
 internal sealed class DayBar : UserControl
 {
@@ -19,7 +20,9 @@ internal sealed class DayBar : UserControl
     private readonly TextBlock _none = new() { Text = "No data", FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock _day = new() { FontSize = 12 };
     private readonly TextBlock _value = new() { FontSize = 12, FontWeight = FontWeights.SemiBold };
-    private (DayStats, bool)? _shown;
+    private readonly DockPanel _labels;
+    private readonly StackPanel _panel;
+    private (RangeBar, string, bool)? _shown;
 
     public DayBar()
     {
@@ -32,25 +35,34 @@ internal sealed class DayBar : UserControl
         var goal = new Line
         {
             X2 = 1, Stretch = Stretch.Fill, Height = 1, StrokeThickness = 1, StrokeDashArray = [4, 4], Opacity = 0.6,
-            VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(Inset, 0, Inset, Inset + PlotHeight * 0.7),
+            VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(Inset, 0, Inset, Inset + PlotHeight * Adherence.GoalPercent / 100),
         };
         goal.SetResourceReference(Shape.StrokeProperty, "Edge");
         var plot = new Grid { Height = TrackHeight, Children = { _track, _bar, goal, _none } };
         DockPanel.SetDock(_value, Dock.Right);
-        var labels = new DockPanel { Margin = new Thickness(2, 6, 2, 0), Children = { _value, _day } };
-        Content = new StackPanel { Background = Brushes.Transparent, Margin = new Thickness(5, 0, 5, 0), Children = { plot, labels } };
+        _labels = new DockPanel { Margin = new Thickness(2, 6, 2, 0), Children = { _value, _day } };
+        Content = _panel = new StackPanel { Background = Brushes.Transparent, Margin = new Thickness(5, 0, 5, 0), Children = { plot, _labels } };
         ToolTipService.SetInitialShowDelay(this, 200);
     }
 
-    public void Set(DayStats day, bool today)
+    /// <param name="label">Under the bar; empty for none.</param>
+    /// <param name="slim">Many bars: narrow, no percentage.</param>
+    public void Set(RangeBar bar, string label, bool slim)
     {
-        if (_shown == (day, today)) return;
-        _shown = (day, today);
-        _day.Text = today ? "Today" : day.Date.ToString("ddd", CultureInfo.InvariantCulture);
-        var percent = day.TakenPercent;
+        if (_shown == (bar, label, slim)) return;
+        _shown = (bar, label, slim);
+        var percent = bar.Percent;
+        _day.Text = label;
+        _value.Text = slim ? "" : percent is { } v ? $"{v}%" : "–";
+        _panel.Margin = new Thickness(slim ? 1.5 : 5, 0, slim ? 1.5 : 5, 0);
+        // A label under a slim bar may run on under its neighbours, which have none.
+        _labels.Margin = slim ? new Thickness(0, 6, -80, 0) : new Thickness(2, 6, 2, 0);
+        _track.RadiusX = _track.RadiusY = slim ? 4 : 12;
+        _bar.Margin = new Thickness(slim ? 1.5 : Inset, Inset, slim ? 1.5 : Inset, Inset);
+
         _bar.Visibility = percent is null ? Visibility.Collapsed : Visibility.Visible;
-        _none.Visibility = percent is null ? Visibility.Visible : Visibility.Collapsed;
-        // A day without data is an empty dashed outline; 0% is a filled track with a sliver.
+        _none.Visibility = percent is null && !slim ? Visibility.Visible : Visibility.Collapsed;
+        // Without data there is an empty dashed outline; 0% is a filled track with a sliver.
         if (percent is null)
         {
             _track.Fill = Brushes.Transparent;
@@ -61,16 +73,14 @@ internal sealed class DayBar : UserControl
             _track.SetResourceReference(Shape.FillProperty, "Track");
             _track.StrokeDashArray = null;
         }
-        _bar.Height = percent is { } p ? Math.Max(4, PlotHeight * Math.Clamp(p, 0, 100) / 100) : 0;
-        _bar.RadiusX = _bar.RadiusY = Math.Min(7, _bar.Height / 2);
-        _value.Text = percent is { } v ? $"{Math.Round(v)}%" : "–";
+        _bar.SetResourceReference(Shape.FillProperty, Adherence.IsLow(bar.Taken, bar.Offered) ? "Alarm" : "Bar");
+        _bar.Height = percent is { } p ? Math.Max(4, PlotHeight * p / 100.0) : 0;
+        _bar.RadiusX = _bar.RadiusY = Math.Min(slim ? 3 : 7, _bar.Height / 2);
 
-        var date = today ? "Today" : day.Date.ToString("ddd d MMM", CultureInfo.InvariantCulture);
-        var text = percent is null
-            ? day.ScreenTime > TimeSpan.Zero
-                ? $"{date}: no breaks offered, screen time {TimeText.Duration(day.ScreenTime)}"
-                : $"{date}: no data"
-            : $"{date}: {Math.Round(percent.Value)}% taken ({day.Taken} of {day.Offered}), screen time {TimeText.Duration(day.ScreenTime)}";
+        var text = $"{Format.Dates(bar.From, bar.To)}: " + (percent is { } share
+            ? $"{share}% taken ({bar.Taken} of {bar.Offered})"
+            : bar.ScreenTime > TimeSpan.Zero ? "no breaks offered" : "no data")
+            + (bar.ScreenTime > TimeSpan.Zero ? $", screen time {TimeText.Duration(bar.ScreenTime)}" : "");
         ToolTip = text;
         AutomationProperties.SetName(this, text);
     }

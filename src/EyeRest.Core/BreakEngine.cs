@@ -8,6 +8,7 @@ public sealed class BreakEngine : IBreakEngine
     private static readonly TimeSpan SnoozeLength = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan MergeWindow = TimeSpan.FromMinutes(2);
     private static readonly TimeSpan CalmLength = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan TypingLimit = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan ActiveChunk = TimeSpan.FromSeconds(60);
 
     private sealed record Break(BreakType Type, BreakSource Source, TimeSpan Elapsed, TimeSpan Length);
@@ -20,6 +21,8 @@ public sealed class BreakEngine : IBreakEngine
     private Snoozed? _snooze;
     private bool _busy;
     private TimeSpan _calm; // time left before held breaks may appear again
+    private bool _typing;
+    private TimeSpan _typedOver; // how long a due break has waited for the typing to stop
     private TimeSpan _unrecorded; // active time not yet written as an ActiveRecord
 
     public event Action<ActiveBreak>? BreakStarted;
@@ -138,6 +141,8 @@ public sealed class BreakEngine : IBreakEngine
         }
     }
 
+    public void SetTyping(bool typing) => _typing = typing;
+
     public void ReturnFromAway(TimeSpan away, DateTimeOffset now)
     {
         away = NotNegative(away);
@@ -184,7 +189,8 @@ public sealed class BreakEngine : IBreakEngine
             .ToList();
         var next = PredictNext();
         var current = _current is { } c ? Describe(c) : null;
-        return new EngineSnapshot(types, next?.Type, next?.In, current, _snooze?.Type, _snooze?.Remaining, IsHeld);
+        return new EngineSnapshot(types, next?.Type, next?.In, current, _snooze?.Type, _snooze?.Remaining, IsHeld,
+            WaitsForTyping);
     }
 
     public EngineState ExportState(DateTimeOffset now)
@@ -217,6 +223,7 @@ public sealed class BreakEngine : IBreakEngine
         }
         else
         {
+            if (WaitsForTyping) Consider(TypingLimit - _typedOver);
             Consider(ActiveChunk - _unrecorded);
             if (_snooze is { } snooze) Consider(snooze.Remaining);
             foreach (var type in BreakRules.Types.Where(IsCounting)) Consider(TimeLeft(type));
@@ -226,6 +233,7 @@ public sealed class BreakEngine : IBreakEngine
 
     private void Advance(TimeSpan step, DateTimeOffset wall)
     {
+        _typedOver = WaitsForTyping ? _typedOver + step : TimeSpan.Zero;
         _calm = NotNegative(_calm - step);
         if (_current is { } shown)
         {
@@ -251,7 +259,7 @@ public sealed class BreakEngine : IBreakEngine
 
     private void ShowIfDue(DateTimeOffset wall)
     {
-        if (_current is not null || IsHeld) return;
+        if (_current is not null || IsHeld || WaitsForTyping) return;
 
         if (_snooze is { } snooze)
         {
@@ -291,6 +299,7 @@ public sealed class BreakEngine : IBreakEngine
     private void Show(BreakType type, BreakSource source, DateTimeOffset wall)
     {
         FlushActive(wall);
+        _typedOver = TimeSpan.Zero;
         var shown = new Break(type, source, TimeSpan.Zero, TimeSpan.FromSeconds(_settings.For(type).LengthSeconds));
         _current = shown;
         BreakStarted?.Invoke(Describe(shown));
@@ -319,6 +328,10 @@ public sealed class BreakEngine : IBreakEngine
     {
         foreach (var type in BreakRules.Types.Where(t => t <= taken)) _counters[type] = TimeSpan.Zero;
     }
+
+    /// <summary>T13. Once the limit is reached the break appears anyway.</summary>
+    private bool WaitsForTyping =>
+        _typing && !IsHeld && _typedOver < TypingLimit && PredictNext() is { } next && next.In == TimeSpan.Zero;
 
     private bool IsHeld => _busy || _calm > TimeSpan.Zero;
 

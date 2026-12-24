@@ -9,6 +9,7 @@ public partial class MainWindow : Window
 {
     private readonly IAppController _controller;
     private bool _forceHighContrast;
+    private ColorTheme _theme;
 
     public MainWindow(IAppController controller)
     {
@@ -72,7 +73,7 @@ public partial class MainWindow : Window
         return IntPtr.Zero;
     }
 
-    private void ApplyTheme() => Theme.Apply(this, _forceHighContrast || SystemParameters.HighContrast);
+    private void ApplyTheme() => Theme.Apply(this, _forceHighContrast || SystemParameters.HighContrast, _theme = _controller.Settings.Theme);
 
     private void OnTab(object sender, RoutedEventArgs e)
     {
@@ -86,6 +87,7 @@ public partial class MainWindow : Window
     private void Refresh()
     {
         if (!IsVisible || WindowState == WindowState.Minimized) return;
+        if (_theme != _controller.Settings.Theme) ApplyTheme();
         if (SettingsPage.Visibility == Visibility.Visible) SettingsPage.Sync();
         else Dashboard.Update();
     }

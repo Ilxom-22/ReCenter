@@ -51,6 +51,27 @@ internal sealed class FakeController : IAppController
 
     public void Quit() => Calls.Add("quit");
 
+    /// <summary>Made-up history run through the real calculator, always the same.</summary>
+    public RangeStats GetRange(StatsRange range)
+    {
+        var now = DateTimeOffset.Now;
+        var history = new List<HistoryEvent>();
+        var random = new Random(1);
+        for (var day = _state == "empty" ? -1 : 400; day >= 0; day--)
+        {
+            var noon = new DateTimeOffset(DateTime.Today.AddDays(-day).AddMinutes(1));
+            if (noon.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday) continue;
+            history.Add(new ActiveRecord(noon, 3600 * random.Next(4, 8)));
+            for (var i = 0; i < 18; i++)
+            {
+                var type = i % 9 == 8 ? BreakType.Long : i % 3 == 2 ? BreakType.Move : BreakType.Eye;
+                var taken = random.Next(100) < (_state == "low" ? 45 : type == BreakType.Move ? 55 : 80);
+                history.Add(new BreakRecord(noon, type, taken ? BreakOutcome.Full : BreakOutcome.Skipped, BreakSource.Scheduled, 50, 50));
+            }
+        }
+        return new EyeRest.Data.StatsCalculator().ComputeRange(history, range, now, TimeZoneInfo.Local);
+    }
+
     private EngineSnapshot MakeSnapshot()
     {
         var until = new DateTimeOffset(DateTime.Today.AddHours(14.5));
@@ -75,7 +96,7 @@ internal sealed class FakeController : IAppController
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
         var empty = _state is "empty";
-        double?[] percent = empty ? new double?[7] : [85, 92, null, 0, 64, 78, 78];
+        double?[] percent = empty ? new double?[7] : _state == "low" ? [40, 50, null, 45, 50, 40, 50] : [85, 92, null, 0, 64, 78, 78];
         var days = percent.Select((p, i) => new DayStats(today.AddDays(i - 6),
             p is null ? TimeSpan.Zero : TimeSpan.FromMinutes(260 + 37 * i),
             p is null ? 0 : (int)Math.Round(p.Value / 10), p is null ? 0 : 10, p)).ToList();

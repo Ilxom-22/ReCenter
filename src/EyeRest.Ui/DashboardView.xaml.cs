@@ -30,7 +30,8 @@ public partial class DashboardView : UserControl
     private readonly (DockPanel Row, TextBlock Text, Button Resume)[] _paused;
     private readonly TextBlock[] _attention = new TextBlock[3];
     private readonly Dictionary<string, TextBlock> _today = new();
-    private readonly DayBar[] _days = new DayBar[7];
+    private readonly (TextBlock Value, TextBlock Detail)[] _shares;
+    private StatsRange _range = StatsRange.Week;
     private IAppController _controller = null!;
     private BreakType? _pauseScope;
 
@@ -44,7 +45,9 @@ public partial class DashboardView : UserControl
         for (var i = 0; i < 12; i++) TodayGrid.ColumnDefinitions.Add(new ColumnDefinition());
         for (var i = 0; i < 4; i++) TodayGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         foreach (var label in StatLabels) AddStat(label);
-        for (var i = 0; i < _days.Length; i++) Chart.Children.Add(_days[i] = new DayBar());
+        _shares = new[] { "All breaks", "Eye", "Move", "Long" }.Select(AddShare).ToArray();
+        ChartNote.Text = $"Share of offered breaks taken. The dashed line marks the goal of {Adherence.GoalPercent}%.";
+        BuildRanges();
         BuildPauseChoices();
         Arrange(wide: true);
         SizeChanged += (_, e) => Arrange(e.NewSize.Width >= WideFrom);
@@ -112,8 +115,8 @@ public partial class DashboardView : UserControl
         else if (s is { NextType: { } next, NextIn: { } nextIn })
         {
             about = next;
-            label = $"{Format.Name(next)} break in";
-            time = TimeText.Countdown(nextIn);
+            label = s.Typing ? $"{Format.Name(next)} break starts when you stop typing" : $"{Format.Name(next)} break in";
+            time = s.Typing ? "Due" : TimeText.Countdown(nextIn);
         }
         else if (enabled.Count == 0)
         {
@@ -229,13 +232,65 @@ public partial class DashboardView : UserControl
         _today["Skipped"].Text = stats.Skipped.ToString(CultureInfo.CurrentCulture);
         _today["Snoozed"].Text = stats.Snoozed.ToString(CultureInfo.CurrentCulture);
 
-        for (var i = 0; i < _days.Length && i < stats.Last7Days.Count; i++)
-            _days[i].Set(stats.Last7Days[i], i == stats.Last7Days.Count - 1);
-
         var streak = stats.StreakDays == 1 ? "1 day" : $"{stats.StreakDays} days";
-        Summary.Text = stats.Last7Days.All(d => d.ScreenTime == TimeSpan.Zero && d.TakenPercent is null)
-            ? "No history for the last 7 days yet."
-            : $"Average screen time {TimeText.Duration(stats.AverageDailyScreenTime)} a day  ·  Streak at 70% or more: {streak}";
+        UpdateRange(_controller.GetRange(_range), streak);
+    }
+
+    private void UpdateRange(RangeStats stats, string streak)
+    {
+        TypeCounts[] groups = [stats.All, stats.Eye, stats.Move, stats.Long];
+        for (var i = 0; i < groups.Length; i++)
+        {
+            var (counts, (value, detail)) = (groups[i], _shares[i]);
+            value.Text = counts.Percent is { } percent ? $"{percent}%" : "–";
+            detail.Text = counts.Offered == 0 ? "None yet" : $"{counts.Taken} of {counts.Offered} taken";
+            value.SetResourceReference(TextBlock.ForegroundProperty, Adherence.IsLow(counts.Taken, counts.Offered) ? "Alarm" : "Text");
+        }
+
+        var low = Adherence.IsLow(stats.All.Taken, stats.All.Offered);
+        LowNotice.Visibility = Show(low);
+        if (low)
+            LowText.Text = $"Below the goal: you took {stats.All.Percent}% of your breaks, and the goal is at least {Adherence.GoalPercent}%."
+                + (_controller.Stats.LowPercent is null ? "" : " Until your last 7 days are back above it, Skip has to be held down.");
+
+        while (Chart.Children.Count > stats.Bars.Count) Chart.Children.RemoveAt(Chart.Children.Count - 1);
+        while (Chart.Children.Count < stats.Bars.Count) Chart.Children.Add(new DayBar());
+        var slim = stats.Bars.Count > 14;
+        var every = slim ? (int)Math.Ceiling(stats.Bars.Count / 7.0) : 1;
+        for (var i = 0; i < stats.Bars.Count; i++)
+            ((DayBar)Chart.Children[i]).Set(stats.Bars[i], i % every == 0 ? Format.BarLabel(stats.Bars[i], stats.Bars) : "", slim);
+
+        Summary.Text = stats.All.Offered == 0 && stats.AverageDailyScreenTime == TimeSpan.Zero
+            ? "No history for this period yet."
+            : $"Average screen time {TimeText.Duration(stats.AverageDailyScreenTime)} a day  ·  Streak of days at 70% or more: {streak}";
+    }
+
+    private (TextBlock, TextBlock) AddShare(string label)
+    {
+        var name = new TextBlock { Text = label, FontSize = 13 };
+        name.SetResourceReference(StyleProperty, "Caption");
+        var value = new TextBlock { FontSize = 26, FontWeight = FontWeights.SemiBold };
+        var detail = new TextBlock { FontSize = 12.5 };
+        detail.SetResourceReference(StyleProperty, "Caption");
+        var tile = new Border { Child = new StackPanel { Children = { name, value, detail } }, Margin = new Thickness(6, 0, 6, 0) };
+        tile.SetResourceReference(StyleProperty, "Tile");
+        Shares.Children.Add(tile);
+        return (value, detail);
+    }
+
+    private void BuildRanges()
+    {
+        foreach (var range in Enum.GetValues<StatsRange>())
+        {
+            var chip = new RadioButton { Content = Format.Name(range), IsChecked = range == _range };
+            chip.SetResourceReference(StyleProperty, "Chip");
+            chip.Checked += (_, _) =>
+            {
+                _range = range;
+                Update();
+            };
+            Ranges.Children.Add(chip);
+        }
     }
 
     private void SetType(string key, TypeCounts counts)

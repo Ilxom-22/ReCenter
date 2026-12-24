@@ -26,12 +26,14 @@ internal sealed class FakeOverlay : IBreakOverlay
     public bool Visible, FailOnShow;
     public int Shows, Closes;
     public TimeSpan FailsafeAfter;
+    public BreakLook? Look;
     public event Action? SkipRequested;
     public event Action? SnoozeRequested;
     public event Action? FailsafeTriggered;
-    public void Show(ActiveBreak current, TimeSpan failsafeAfter)
+    public void Show(ActiveBreak current, TimeSpan failsafeAfter, BreakLook look)
     {
         Shows++;
+        Look = look;
         FailsafeAfter = failsafeAfter;
         if (FailOnShow) throw new InvalidOperationException("window could not be created");
         Visible = true;
@@ -66,6 +68,37 @@ internal sealed class FakeBusy : IBusyMonitor
     public BusyStatus? Check(AppSettings settings, bool breakOnScreen) { Checks++; SawBreak = breakOnScreen; return Status; }
 }
 
+internal sealed class FakeInput : IInputMonitor
+{
+    public bool WatchKeys { get; set; }
+    public TimeSpan SinceLastKey { get; set; } = TimeSpan.FromHours(1);
+    public TimeSpan SinceLastInput { get; set; } = TimeSpan.FromHours(1);
+    public void Dispose() { }
+}
+
+internal sealed class FakeMedia : IMediaPlayers
+{
+    public readonly List<string> Calls = [];
+    public void Pause() => Calls.Add("pause");
+    public void Resume() => Calls.Add("resume");
+    public void Forget() => Calls.Add("forget");
+}
+
+internal sealed class FakeShortcut : IShortcut
+{
+    public BreakShortcut Current;
+    public BreakShortcut? Taken;
+    public event Action? Pressed;
+    public bool Set(BreakShortcut shortcut)
+    {
+        if (shortcut == Taken) return false;
+        Current = shortcut;
+        return true;
+    }
+    public void Press() => Pressed?.Invoke();
+    public void Dispose() { }
+}
+
 internal sealed class FakeChime : IChime { public int Plays; public void Play() => Plays++; }
 
 internal sealed class FakeAutostart : IAutostart
@@ -82,6 +115,9 @@ internal sealed class ControllerRig : IDisposable
     public readonly FakeOverlay Overlay = new();
     public readonly FakeAway Away = new();
     public readonly FakeBusy Busy = new();
+    public readonly FakeInput Input = new();
+    public readonly FakeMedia Media = new();
+    public readonly FakeShortcut Shortcut = new();
     public readonly FakeChime Chime = new();
     public readonly FakeAutostart Autostart = new();
     public readonly AppController Controller;
@@ -90,7 +126,7 @@ internal sealed class ControllerRig : IDisposable
     {
         Directory.CreateDirectory(Dir);
         Store = store ?? new FakeStore();
-        Controller = new AppController(Store, new StatsCalculator(), Overlay, Away, Busy, Autostart, Chime,
+        Controller = new AppController(Store, new StatsCalculator(), Overlay, Away, Busy, Input, Media, Shortcut, Autostart, Chime,
             new AppClock(speed), new ErrorLog(Dir), speed);
     }
 

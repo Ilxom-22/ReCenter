@@ -67,7 +67,7 @@ try {
     Try-Invalid 'move 20 >= long 15' $ml '20' '5'
 
     Set-Val $u $ei '30'; Set-Val $u $el '20'; Set-Val $u $mi '45'; Set-Val $u $ll '12'
-    Invoke-El $u 'Play a chime when a break ends' 'CheckBox'
+    Invoke-El $u 'Chime when a break starts and ends' 'CheckBox'
     Invoke-El $u 'Long break enabled' 'CheckBox'
     Invoke-El $u 'Save'; Start-Sleep 1
     $s = Get-Content "$dir\settings.json" -Raw | ConvertFrom-Json

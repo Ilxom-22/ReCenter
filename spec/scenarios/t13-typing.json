@@ -1,0 +1,54 @@
+{
+  "scenarios": [
+    {
+      "name": "a due break waits until the typing stops",
+      "rules": ["T13"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"typing","on":true},
+        {"do":"advance","seconds":1100,"expect":{"typing":false}},
+        {"do":"advance","seconds":120,"expect":{"current":null,"typing":true,"next":{"type":"eye","inSeconds":0}}},
+        {"do":"typing","on":false},
+        {"do":"advance","seconds":0,"expect":{"typing":false,"current":{"type":"eye","elapsedSeconds":0}}}
+      ]
+    },
+    {
+      "name": "it waits for at most a minute",
+      "rules": ["T13"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"typing","on":true},
+        {"do":"advance","seconds":1259,"expect":{"current":null}},
+        {"do":"advance","seconds":1,"expect":{"current":{"type":"eye","source":"scheduled","elapsedSeconds":0}}},
+        {"do":"advance","seconds":50,"expect":{"events":[{"kind":"break","type":"eye","outcome":"full"}]}},
+        {"do":"advance","seconds":1259,"expect":{"current":null}},
+        {"do":"advance","seconds":1,"expect":{"current":{"type":"eye"}}}
+      ]
+    },
+    {
+      "name": "the minute starts after a meeting, not during it",
+      "rules": ["T13", "T12"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"typing","on":true},
+        {"do":"busy","on":true},
+        {"do":"advance","seconds":1500,"expect":{"current":null,"typing":false}},
+        {"do":"busy","on":false},
+        {"do":"advance","seconds":89,"expect":{"current":null}},
+        {"do":"advance","seconds":1,"expect":{"current":{"type":"eye"}}}
+      ]
+    },
+    {
+      "name": "manual breaks do not wait, a snoozed one does",
+      "rules": ["T13", "T6", "T10"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"typing","on":true},
+        {"do":"start","type":"eye","expect":{"current":{"type":"eye"}}},
+        {"do":"snooze"},
+        {"do":"advance","seconds":359,"expect":{"current":null}},
+        {"do":"advance","seconds":1,"expect":{"current":{"type":"eye"}}}
+      ]
+    }
+  ]
+}
