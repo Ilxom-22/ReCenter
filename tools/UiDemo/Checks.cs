@@ -35,7 +35,10 @@ internal static class Checks
         c.Raise();
         Check("Changed keeps unsaved edit", Box("Eye break length").Text == "30");
         Program.Press(w, "Save");
-        Check("saves", c.Settings.Eye.LengthSeconds == 30 && !Named("Save").IsEnabled && Shows("Saved."));
+        Check("saves", c.Settings.Eye.LengthSeconds == 30 && !Named("Save").IsEnabled && Shows("Settings saved."));
+        Check("success toast offers dismiss", Named("Dismiss").IsVisible);
+        Program.Press(w, "Dismiss");
+        Check("toast can be dismissed", !Shows("Settings saved."));
         Check("odd stored values are not altered", c.Settings.Move.LengthSeconds == 100 && c.Settings.Eye.IntervalSeconds == 1230);
 
         foreach (var bad in new[] { "", "abc", "-5", "1e3", "99999", "12.5" })
@@ -47,7 +50,7 @@ internal static class Checks
 
         Box("Eye break length").Text = "5";
         Program.Press(w, "Save");
-        Check("controller errors are shown", c.Settings.Eye.LengthSeconds == 30 && Shows("10 to 300 seconds"));
+        Check("controller errors are shown", c.Settings.Eye.LengthSeconds == 30 && Shows("10 to 300 seconds") && Shows("Settings were not saved."));
         Program.Press(w, "Cancel");
         Check("cancel restores", Box("Eye break length").Text == "30" && !Named("Save").IsEnabled);
 
@@ -92,6 +95,10 @@ internal static class Checks
         Check("reset only fills the form", c.Settings.Eye.LengthSeconds == 30 && Box("Eye break length").Text == "50");
         Program.Press(w, "Save");
         Check("reset then save", c.Settings == new AppSettings());
+        foreach (var name in new[] { "In calls and meetings", "While recording the screen", "In full-screen apps" })
+            Program.Descendants<CheckBox>(w).First(b => Equals(b.Content, name)).IsChecked = false;
+        Program.Press(w, "Save");
+        Check("smart mode switches are saved", c.Settings is { HoldDuringCalls: false, HoldDuringRecording: false, HoldInFullScreen: false });
 
         Program.Press(w, "Delete all history...");
         Check("delete asks first", !c.Calls.Contains("delete"));

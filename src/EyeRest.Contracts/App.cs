@@ -6,6 +6,8 @@ public interface IAppController
     AppSettings Settings { get; }
     EngineSnapshot Snapshot { get; }
     DashboardStats Stats { get; }
+    /// <summary>Why breaks are being held back right now (T12); null when nothing is going on.</summary>
+    BusyStatus? Busy { get; }
     /// <summary>About once a second and after every change.</summary>
     event Action? Changed;
 
@@ -51,6 +53,19 @@ public interface ITrayIcon : IDisposable
 {
     void Start(IAppController controller);
     event Action? OpenRequested;
+}
+
+public enum BusyReason { Microphone, Camera, Recording, FullScreen }
+
+/// <summary>App = display name of the program responsible, when known.</summary>
+public sealed record BusyStatus(BusyReason Reason, string? App);
+
+/// <summary>Smart mode's senses (T12).</summary>
+public interface IBusyMonitor
+{
+    /// <summary>Looks only for what the settings ask for. Never throws.
+    /// Our own break screen is full screen too, so while one is shown the last full-screen answer is kept.</summary>
+    BusyStatus? Check(AppSettings settings, bool breakOnScreen);
 }
 
 public interface IAutostart

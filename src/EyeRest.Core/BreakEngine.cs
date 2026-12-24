@@ -7,6 +7,7 @@ public sealed class BreakEngine : IBreakEngine
 {
     private static readonly TimeSpan SnoozeLength = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan MergeWindow = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan CalmLength = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan ActiveChunk = TimeSpan.FromSeconds(60);
 
     private sealed record Break(BreakType Type, BreakSource Source, TimeSpan Elapsed, TimeSpan Length);
@@ -17,6 +18,8 @@ public sealed class BreakEngine : IBreakEngine
     private AppSettings _settings;
     private Break? _current;
     private Snoozed? _snooze;
+    private bool _busy;
+    private TimeSpan _calm; // time left before held breaks may appear again
     private TimeSpan _unrecorded; // active time not yet written as an ActiveRecord
 
     public event Action<ActiveBreak>? BreakStarted;
@@ -122,9 +125,23 @@ public sealed class BreakEngine : IBreakEngine
         foreach (var t in Selected(type)) _pauses.Remove(t);
     }
 
+    public void SetBusy(bool busy)
+    {
+        if (busy == _busy) return;
+        _busy = busy;
+        _calm = busy ? TimeSpan.Zero : CalmLength;
+        // The break stays due, so it comes back afterwards. A manual one was asked for and stays.
+        if (busy && _current is { } shown && shown.Source != BreakSource.Manual)
+        {
+            _current = null;
+            BreakClosed?.Invoke(false);
+        }
+    }
+
     public void ReturnFromAway(TimeSpan away, DateTimeOffset now)
     {
         away = NotNegative(away);
+        _calm = NotNegative(_calm - away);
         FlushActive(now - away);
 
         var closed = _current;
@@ -167,7 +184,7 @@ public sealed class BreakEngine : IBreakEngine
             .ToList();
         var next = PredictNext();
         var current = _current is { } c ? Describe(c) : null;
-        return new EngineSnapshot(types, next?.Type, next?.In, current, _snooze?.Type, _snooze?.Remaining);
+        return new EngineSnapshot(types, next?.Type, next?.In, current, _snooze?.Type, _snooze?.Remaining, IsHeld);
     }
 
     public EngineState ExportState(DateTimeOffset now)
@@ -193,6 +210,7 @@ public sealed class BreakEngine : IBreakEngine
         foreach (var pause in _pauses.Values)
             if (pause.Until is { } until) Consider(until - wall);
 
+        Consider(_calm);
         if (_current is { } shown)
         {
             Consider(shown.Length - shown.Elapsed);
@@ -208,6 +226,7 @@ public sealed class BreakEngine : IBreakEngine
 
     private void Advance(TimeSpan step, DateTimeOffset wall)
     {
+        _calm = NotNegative(_calm - step);
         if (_current is { } shown)
         {
             shown = shown with { Elapsed = shown.Elapsed + step };
@@ -232,7 +251,7 @@ public sealed class BreakEngine : IBreakEngine
 
     private void ShowIfDue(DateTimeOffset wall)
     {
-        if (_current is not null) return;
+        if (_current is not null || IsHeld) return;
 
         if (_snooze is { } snooze)
         {
@@ -300,6 +319,8 @@ public sealed class BreakEngine : IBreakEngine
     {
         foreach (var type in BreakRules.Types.Where(t => t <= taken)) _counters[type] = TimeSpan.Zero;
     }
+
+    private bool IsHeld => _busy || _calm > TimeSpan.Zero;
 
     private bool IsCounting(BreakType type) => _settings.For(type).Enabled && !_pauses.ContainsKey(type);
 

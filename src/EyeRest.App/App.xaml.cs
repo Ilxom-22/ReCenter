@@ -48,7 +48,7 @@ public partial class App : System.Windows.Application
 
         _overlay = new BreakOverlay();
         _away = new AwayMonitor(options.Speed);
-        _controller = new AppController(new AppStore(options.DataDirectory), new StatsCalculator(), _overlay, _away,
+        _controller = new AppController(new AppStore(options.DataDirectory), new StatsCalculator(), _overlay, _away, new BusyMonitor(),
             options.IsDefaultDirectory ? new Autostart() : null, new Chime(), new AppClock(options.Speed), log, options.Speed);
         _controller.QuitRequested += Quit;
 

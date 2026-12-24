@@ -10,12 +10,14 @@ public sealed class AppController : IAppController
 {
     private static readonly TimeSpan SaveEvery = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan StatsMaxAge = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan CheckBusyEvery = TimeSpan.FromSeconds(3);
     private static readonly TimeSpan FailsafeGrace = TimeSpan.FromSeconds(3);
 
     private readonly IAppStore _store;
     private readonly IStatsCalculator _calculator;
     private readonly IBreakOverlay _overlay;
     private readonly IAwayMonitor _away;
+    private readonly IBusyMonitor _busyMonitor;
     private readonly IAutostart? _autostart;
     private readonly IChime _chime;
     private readonly AppClock _clock;
@@ -29,13 +31,14 @@ public sealed class AppController : IAppController
     private DashboardStats? _stats;
     private long _statsAt;
     private long _savedAt = Environment.TickCount64;
+    private long _busyAt;
 
     /// <param name="autostart">Null in test runs, so that they never touch the registry.</param>
-    public AppController(IAppStore store, IStatsCalculator calculator, IBreakOverlay overlay, IAwayMonitor away,
+    public AppController(IAppStore store, IStatsCalculator calculator, IBreakOverlay overlay, IAwayMonitor away, IBusyMonitor busyMonitor,
         IAutostart? autostart, IChime chime, AppClock clock, ErrorLog log, double speed)
     {
-        (_store, _calculator, _overlay, _away, _autostart, _chime, _clock, _log, _speed) =
-            (store, calculator, overlay, away, autostart, chime, clock, log, speed);
+        (_store, _calculator, _overlay, _away, _busyMonitor, _autostart, _chime, _clock, _log, _speed) =
+            (store, calculator, overlay, away, busyMonitor, autostart, chime, clock, log, speed);
 
         Settings = store.LoadSettings();
         foreach (var e in store.LoadHistory()) AddToHistory(e);
@@ -57,6 +60,7 @@ public sealed class AppController : IAppController
 
     public AppSettings Settings { get; private set; }
     public EngineSnapshot Snapshot => _engine.GetSnapshot();
+    public BusyStatus? Busy { get; private set; }
     public event Action? Changed;
     public event Action? QuitRequested;
 
@@ -76,6 +80,7 @@ public sealed class AppController : IAppController
     public void Start()
     {
         ApplyAutostart();
+        CheckBusy(); // before the first heartbeat, or a break due at start would cover a meeting
         _away.Start();
     }
 
@@ -98,7 +103,7 @@ public sealed class AppController : IAppController
         _away.LockCountsAsAway = settings.LockCountsAsBreak;
         ApplyAutostart();
         _stats = null;
-        Do(() => _engine.UpdateSettings(settings));
+        Do(() => { _engine.UpdateSettings(settings); CheckBusy(); });
         return [];
     }
 
@@ -141,10 +146,21 @@ public sealed class AppController : IAppController
 
     private void OnHeartbeat(TimeSpan delta)
     {
+        // Looked at every few seconds, and always just before a break would appear.
+        if (Environment.TickCount64 - _busyAt >= CheckBusyEvery.TotalMilliseconds
+            || _engine.GetSnapshot() is { Held: false, NextIn: { } next } && next <= delta + TimeSpan.FromSeconds(1))
+            CheckBusy();
         _engine.Tick(delta, _clock.Now);
         if (_engine.GetSnapshot().Current is { } current) _overlay.Update(current);
         if (_breakRecorded || Environment.TickCount64 - _savedAt >= SaveEvery.TotalMilliseconds) SaveState();
         Changed?.Invoke();
+    }
+
+    private void CheckBusy()
+    {
+        _busyAt = Environment.TickCount64;
+        Busy = _busyMonitor.Check(Settings, _engine.GetSnapshot().Current is not null);
+        _engine.SetBusy(Busy is not null);
     }
 
     private void OnBreakStarted(ActiveBreak current)
@@ -160,7 +176,7 @@ public sealed class AppController : IAppController
     private void OnBreakClosed(bool completed)
     {
         _overlay.Close();
-        if (completed && Settings.ChimeEnabled) _chime.Play();
+        if (completed && Settings.ChimeEnabled && !_engine.GetSnapshot().Held) _chime.Play();
     }
 
     private void OnRecorded(HistoryEvent e)

@@ -13,6 +13,10 @@ public sealed record AppSettings
     public bool StartWithWindows { get; init; } = true;
     public bool LockCountsAsBreak { get; init; } = true;
     public bool ChimeEnabled { get; init; } = true;
+    // Smart mode (T12): when breaks are held back.
+    public bool HoldDuringCalls { get; init; } = true;
+    public bool HoldDuringRecording { get; init; } = true;
+    public bool HoldInFullScreen { get; init; } = true;
 
     public BreakTypeSettings For(BreakType type) => type switch
     {

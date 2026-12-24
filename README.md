@@ -16,6 +16,7 @@ A small Windows tray app that reminds you to rest your eyes, move, and take long
 
 - **Snooze** brings the break back in 5 minutes. **Skip** counts as a partial break from halfway on; before that it does not count.
 - Sleep and screen lock count as breaks, according to how long they last.
+- **Smart mode** holds breaks back during calls (microphone or camera in use), screen recording or sharing, and in full-screen apps other than Remote Desktop. Time still counts; a break that is due appears 30 seconds after you are done. Each part can be turned off in Settings.
 - Ctrl+Alt+Del always works during a break. Windows does not let any app block it.
 
 ## Your data

@@ -12,11 +12,13 @@ internal sealed class FakeController : IAppController
         _state = state;
         Snapshot = MakeSnapshot();
         Stats = MakeStats();
+        if (state is "held" or "waiting") Busy = new BusyStatus(BusyReason.Microphone, "Microsoft Teams");
     }
 
     public AppSettings Settings { get; set; } = new();
     public EngineSnapshot Snapshot { get; set; }
     public DashboardStats Stats { get; set; }
+    public BusyStatus? Busy { get; set; }
     public List<string> Calls { get; } = [];
     public event Action? Changed;
 
@@ -61,11 +63,12 @@ internal sealed class FakeController : IAppController
             return new TypeStatus(type, enabled, pause, remaining);
         }
 
-        TypeStatus[] types = [Status(BreakType.Eye, 754), Status(BreakType.Move, 2530), Status(BreakType.Long, 7860)];
+        TypeStatus[] types = [Status(BreakType.Eye, _state == "waiting" ? 0 : 754), Status(BreakType.Move, 2530), Status(BreakType.Long, 7860)];
         var next = types.FirstOrDefault(t => t.Remaining is not null);
         return new EngineSnapshot(types, next?.Type, next?.Remaining, null,
             _state == "snoozed" ? BreakType.Move : null,
-            _state == "snoozed" ? TimeSpan.FromSeconds(Math.Max(0, 272 - _seconds)) : null);
+            _state == "snoozed" ? TimeSpan.FromSeconds(Math.Max(0, 272 - _seconds)) : null,
+            _state is "held" or "waiting");
     }
 
     private DashboardStats MakeStats()

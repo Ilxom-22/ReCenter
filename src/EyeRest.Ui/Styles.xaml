@@ -5,6 +5,8 @@
   <Geometry x:Key="IconMove">M13,3.5 A1.6,1.6 0 1 1 9.8,3.5 A1.6,1.6 0 1 1 13,3.5 M10.5,7 L9,12 L12,14.5 L12.5,18.5 M9,12 L6,18.5 M10.5,7 L6.5,8.5 L5.5,11.5 M10.5,7 L13,10 L15.5,10.5</Geometry>
   <Geometry x:Key="IconLong">M3,8 H14 V13 C14,16 12,18 8.5,18 C5,18 3,16 3,13 Z M14,9 C18.5,8.5 18.5,14 13.8,13.5 M6.5,2.5 V5 M10.5,2.5 V5</Geometry>
   <Geometry x:Key="IconPause">M7,4 V16 M13,4 V16</Geometry>
+  <Geometry x:Key="IconDone">M3,10.5 L8,15.5 L17,5</Geometry>
+  <Geometry x:Key="IconFailed">M10,3 V12 M10,16.5 V17</Geometry>
   <Geometry x:Key="IconDashboard">M3,3 H8.5 V10 H3 Z M11.5,3 H17 V7 H11.5 Z M11.5,10 H17 V17 H11.5 Z M3,13 H8.5 V17 H3 Z</Geometry>
   <Geometry x:Key="IconSettings">M3,6 H9 M14,6 H17 M3,14 H6 M11,14 H17 M14,6 A2.5,2.5 0 1 1 9,6 A2.5,2.5 0 1 1 14,6 M11,14 A2.5,2.5 0 1 1 6,14 A2.5,2.5 0 1 1 11,14</Geometry>
 

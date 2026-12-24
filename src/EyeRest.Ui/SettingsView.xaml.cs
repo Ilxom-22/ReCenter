@@ -2,6 +2,8 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
+using System.Windows.Shapes;
+using System.Windows.Threading;
 using EyeRest.Contracts;
 
 namespace EyeRest.Ui;
@@ -11,11 +13,13 @@ public partial class SettingsView : UserControl
     private IAppController _controller = null!;
     private AppSettings? _loaded;
     private bool _loading;
+    private readonly DispatcherTimer _toastTimer = new();
 
     public SettingsView()
     {
         InitializeComponent();
-        SizeChanged += (_, e) => Switches.Columns = e.NewSize.Width >= 1000 ? 3 : 1;
+        _toastTimer.Tick += (_, _) => HideToast();
+        SizeChanged += (_, e) => SmartSwitches.Columns = Switches.Columns = e.NewSize.Width >= 1000 ? 3 : 1;
         Eye.Configure("Eye break", "Look at something 20 ft (6 m) away.",
             new Field([20, 30, 45, 60], "min", 60, Minutes(1, 120)), new Field([20, 30, 50, 60], "s", 1, "10 to 300"));
         Move.Configure("Move break", "Stand, stretch or walk.",
@@ -23,7 +27,7 @@ public partial class SettingsView : UserControl
         Long.Configure("Long break", "Leave the computer.",
             new Field([120, 150, 180], "min", 60, Minutes(30, 480)), new Field([10, 15, 20], "min", 60, Minutes(5, 60)));
         foreach (var editor in new[] { Eye, Move, Long }) editor.Edited += OnEdited;
-        foreach (var box in new[] { Autostart, Lock, Chime })
+        foreach (var box in new[] { Calls, Recording, FullScreen, Autostart, Lock, Chime })
         {
             box.Checked += (_, _) => OnEdited();
             box.Unchecked += (_, _) => OnEdited();
@@ -60,6 +64,9 @@ public partial class SettingsView : UserControl
         Autostart.IsChecked = settings.StartWithWindows;
         Lock.IsChecked = settings.LockCountsAsBreak;
         Chime.IsChecked = settings.ChimeEnabled;
+        Calls.IsChecked = settings.HoldDuringCalls;
+        Recording.IsChecked = settings.HoldDuringRecording;
+        FullScreen.IsChecked = settings.HoldInFullScreen;
         _loading = false;
     }
 
@@ -78,6 +85,9 @@ public partial class SettingsView : UserControl
             StartWithWindows = Autostart.IsChecked == true,
             LockCountsAsBreak = Lock.IsChecked == true,
             ChimeEnabled = Chime.IsChecked == true,
+            HoldDuringCalls = Calls.IsChecked == true,
+            HoldDuringRecording = Recording.IsChecked == true,
+            HoldInFullScreen = FullScreen.IsChecked == true,
         };
     }
 
@@ -87,6 +97,7 @@ public partial class SettingsView : UserControl
     {
         if (_loading || _loaded is null) return;
         Say("", false);
+        HideToast();
         UpdateButtons();
     }
 
@@ -108,20 +119,48 @@ public partial class SettingsView : UserControl
         if (settings is not null) errors.AddRange(_controller.ApplySettings(settings));
         if (errors.Count > 0)
         {
-            Say(string.Join(Environment.NewLine, errors), true);
+            // The bar keeps the reason in view after the toast has gone.
+            var reason = string.Join(Environment.NewLine, errors);
+            Say(reason, true);
+            ShowToast($"Settings were not saved.{Environment.NewLine}{reason}", true);
             return;
         }
 
         FocusAway();
         Load(_controller.Settings);
-        Say("Saved.", false);
+        Say("", false);
+        ShowToast("Settings saved.", false);
     }
+
+    private void ShowToast(string message, bool error)
+    {
+        ToastText.Text = message;
+        var color = error ? "Error" : "Good";
+        ToastIcon.SetResourceReference(Path.DataProperty, error ? "IconFailed" : "IconDone");
+        ToastIcon.SetResourceReference(Shape.StrokeProperty, color);
+        Toast.SetResourceReference(Border.BorderBrushProperty, color);
+        Toast.Visibility = Visibility.Visible;
+        UIElementAutomationPeer.CreatePeerForElement(ToastText)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+        _toastTimer.Stop();
+        _toastTimer.Interval = TimeSpan.FromSeconds(error ? 10 : 4);
+        _toastTimer.Start();
+    }
+
+    private void HideToast()
+    {
+        _toastTimer.Stop();
+        if (ToastClose.IsKeyboardFocused) Scroller.Focus();
+        Toast.Visibility = Visibility.Collapsed;
+    }
+
+    private void OnToastClose(object sender, RoutedEventArgs e) => HideToast();
 
     private void OnCancel(object sender, RoutedEventArgs e)
     {
         FocusAway();
         Load(_controller.Settings);
         Say("", false);
+        HideToast();
     }
 
     // The buttons are about to be disabled; keep keyboard focus on the page.

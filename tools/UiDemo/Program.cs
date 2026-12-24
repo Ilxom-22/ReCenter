@@ -12,8 +12,8 @@ using EyeRest.Ui;
 namespace UiDemo;
 
 /// <summary>
-/// UiDemo [--state normal|empty|paused|partpaused|snoozed|attention|disabled|settings] [--high-contrast]
-/// [--shot out.png] [--size 1164x701] [--scale 1.5] [--scroll end] [--press "Pause breaks"] [--check]
+/// UiDemo [--state normal|empty|paused|partpaused|snoozed|attention|disabled|held|waiting|settings] [--high-contrast]
+/// [--shot out.png] [--size 1164x701] [--scale 1.5] [--scroll end] [--eye-length 5] [--press "Pause breaks"] [--check]
 /// UiDemo --break eye|move|long [--elapsed 0.6] [--monitor second] --shot out.png [--size 1920x1080]
 /// </summary>
 internal static class Program
@@ -62,6 +62,8 @@ internal static class Program
         window.Show();
         Pump();
 
+        if (Option("--eye-length") is { } text)
+            Descendants<TextBox>(window).First(b => System.Windows.Automation.AutomationProperties.GetName(b).StartsWith("Eye break length")).Text = text;
         if (Option("--press") is { } button) Press(window, button);
         if (Option("--scroll") == "end")
             foreach (var viewer in Descendants<ScrollViewer>(window).Where(v => v.IsVisible))

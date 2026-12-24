@@ -97,6 +97,12 @@ public partial class DashboardView : UserControl
             label = $"{Format.Name(current.Type)} break in progress";
             time = TimeText.Countdown(current.Remaining);
         }
+        else if (s.Held && s.NextType is { } waiting && s.NextIn == TimeSpan.Zero)
+        {
+            about = waiting;
+            label = $"{Format.Name(waiting)} break is waiting";
+            time = "Due";
+        }
         else if (s.SnoozedType is { } snoozed && s.SnoozeRemaining is { } remaining)
         {
             about = snoozed;
@@ -129,7 +135,8 @@ public partial class DashboardView : UserControl
 
         HeroLabel.Text = label;
         HeroTime.Text = time;
-        if (about is { } type) note = Format.Guidance(type);
+        if (s.Held && s.Current is null && about is not null) note = Format.Hold(_controller.Busy);
+        else if (about is { } type) note = Format.Guidance(type);
         ShowType(about, enabled.Count > 0 && enabled.All(t => t.Pause is not null));
         HeroNote.Text = note;
         HeroNote.Visibility = Show(note.Length > 0);

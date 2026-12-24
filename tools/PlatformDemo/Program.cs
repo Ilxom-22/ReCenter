@@ -243,6 +243,7 @@ internal static class Program
             [new(BreakType.Eye, true, null, TimeSpan.FromMinutes(12))],
             BreakType.Eye, TimeSpan.FromMinutes(12), null, null, null);
         public DashboardStats Stats => throw new NotSupportedException();
+        public BusyStatus? Busy => null;
         public event Action? Changed { add { } remove { } }
         public void StartBreak(BreakType type) { }
         public void Pause(BreakType? type, PauseKind kind) { }

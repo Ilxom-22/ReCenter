@@ -58,6 +58,14 @@ internal sealed class FakeAway : IAwayMonitor
     public void Return(double seconds) { IsAway = false; Returned?.Invoke(TimeSpan.FromSeconds(seconds)); }
 }
 
+internal sealed class FakeBusy : IBusyMonitor
+{
+    public BusyStatus? Status;
+    public int Checks;
+    public bool SawBreak;
+    public BusyStatus? Check(AppSettings settings, bool breakOnScreen) { Checks++; SawBreak = breakOnScreen; return Status; }
+}
+
 internal sealed class FakeChime : IChime { public int Plays; public void Play() => Plays++; }
 
 internal sealed class FakeAutostart : IAutostart
@@ -73,6 +81,7 @@ internal sealed class ControllerRig : IDisposable
     public readonly FakeStore Store;
     public readonly FakeOverlay Overlay = new();
     public readonly FakeAway Away = new();
+    public readonly FakeBusy Busy = new();
     public readonly FakeChime Chime = new();
     public readonly FakeAutostart Autostart = new();
     public readonly AppController Controller;
@@ -81,7 +90,7 @@ internal sealed class ControllerRig : IDisposable
     {
         Directory.CreateDirectory(Dir);
         Store = store ?? new FakeStore();
-        Controller = new AppController(Store, new StatsCalculator(), Overlay, Away, Autostart, Chime,
+        Controller = new AppController(Store, new StatsCalculator(), Overlay, Away, Busy, Autostart, Chime,
             new AppClock(speed), new ErrorLog(Dir), speed);
     }
 

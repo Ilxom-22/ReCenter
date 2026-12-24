@@ -15,7 +15,7 @@ internal static class Theme
         var highlight = SystemColors.HighlightColor;
 
         Set(background, "Bg", "PageBase", "HeroCard", "SideCard", "WideCard", "TileBg", "IconTile", "Surface", "Secondary", "NavBar", "Track", "WarnBg");
-        Set(text, "CardEdge", "TileEdge", "Line", "Text", "Muted", "AccentText", "Error", "Edge", "SecondaryEdge", "Warn", "WarnEdge");
+        Set(text, "CardEdge", "TileEdge", "Line", "Text", "Muted", "AccentText", "Good", "Error", "Edge", "SecondaryEdge", "Warn", "WarnEdge");
         Set(highlight, "AccentFill", "Accent", "NavActive", "Bar");
         Set(SystemColors.HighlightTextColor, "OnAccent", "NavActiveText");
         Set(Colors.Transparent, "GlowViolet", "GlowTeal");

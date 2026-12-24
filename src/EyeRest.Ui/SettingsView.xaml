@@ -14,6 +14,28 @@
 
         <Border Style="{DynamicResource Card}">
           <StackPanel>
+            <TextBlock Text="SMART MODE" AutomationProperties.Name="Smart mode" Style="{DynamicResource CardLabel}"/>
+            <TextBlock Style="{DynamicResource Caption}" TextWrapping="Wrap" Margin="0,0,0,14"
+                       Text="Time still counts, but no break covers the screen and no chime plays. A break that is due waits until you are done."/>
+            <UniformGrid x:Name="SmartSwitches" Columns="3" Margin="-6,0,-6,-12">
+              <Border Style="{DynamicResource Tile}" Margin="6,0,6,12" Padding="16,12">
+                <CheckBox x:Name="Calls" Style="{DynamicResource Switch}" Content="In calls and meetings"
+                          AutomationProperties.HelpText="While any app uses the microphone or camera"/>
+              </Border>
+              <Border Style="{DynamicResource Tile}" Margin="6,0,6,12" Padding="16,12">
+                <CheckBox x:Name="Recording" Style="{DynamicResource Switch}" Content="While recording the screen"
+                          AutomationProperties.HelpText="While an app records or shares the screen"/>
+              </Border>
+              <Border Style="{DynamicResource Tile}" Margin="6,0,6,12" Padding="16,12">
+                <CheckBox x:Name="FullScreen" Style="{DynamicResource Switch}" Content="In full-screen apps"
+                          AutomationProperties.HelpText="Presentations, videos and games, but not Remote Desktop"/>
+              </Border>
+            </UniformGrid>
+          </StackPanel>
+        </Border>
+
+        <Border Style="{DynamicResource Card}">
+          <StackPanel>
             <TextBlock Text="GENERAL" AutomationProperties.Name="General" Style="{DynamicResource CardLabel}"/>
             <UniformGrid x:Name="Switches" Columns="3" Margin="-6,0,-6,-12">
               <Border Style="{DynamicResource Tile}" Margin="6,0,6,12" Padding="16,12">
@@ -48,6 +70,16 @@
         </Border>
       </StackPanel>
     </ScrollViewer>
+
+    <Border x:Name="Toast" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="32,0,32,16"
+            MaxWidth="620" Padding="16,10,10,10" CornerRadius="12" BorderThickness="1" Background="{DynamicResource Surface}">
+      <DockPanel>
+        <Button x:Name="ToastClose" DockPanel.Dock="Right" Content="Dismiss" Margin="16,0,0,0" VerticalAlignment="Center" Click="OnToastClose"/>
+        <Path x:Name="ToastIcon" Width="16" Height="16" Stretch="Uniform" StrokeThickness="2.5" Margin="0,0,12,0" VerticalAlignment="Center"
+              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+        <TextBlock x:Name="ToastText" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Assertive"/>
+      </DockPanel>
+    </Border>
 
     <Border Grid.Row="1" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Line}" Background="{DynamicResource TileBg}">
       <DockPanel MaxWidth="1224" Margin="32,12">

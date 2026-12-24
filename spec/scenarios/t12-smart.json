@@ -1,0 +1,92 @@
+{
+  "scenarios": [
+    {
+      "name": "busy keeps counting and shows the due break 30 s afterwards",
+      "rules": ["T12"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":600},
+        {"do":"busy","on":true,"expect":{"held":true,"remaining":{"eye":600}}},
+        {"do":"advance","seconds":900,"expect":{"current":null,"next":{"type":"eye","inSeconds":0},"remaining":{"eye":0,"move":2100},"events":[]}},
+        {"do":"busy","on":false,"expect":{"held":true,"current":null}},
+        {"do":"advance","seconds":29,"expect":{"held":true,"current":null}},
+        {"do":"advance","seconds":1,"expect":{"held":false,"current":{"type":"eye","source":"scheduled","elapsedSeconds":0,"lengthSeconds":50}}},
+        {"do":"advance","seconds":50,"expect":{"events":[{"kind":"break","type":"eye","outcome":"full"}],"activeSeconds":1530}}
+      ]
+    },
+    {
+      "name": "only the largest break follows a long meeting",
+      "rules": ["T12", "T3"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"busy","on":true},
+        {"do":"advance","seconds":4000,"expect":{"current":null}},
+        {"do":"busy","on":false},
+        {"do":"advance","seconds":330,"expect":{"current":null,"events":[{"kind":"break","type":"move","outcome":"full"}],"remaining":{"eye":1200,"move":3600}}}
+      ]
+    },
+    {
+      "name": "a pause in the meeting shorter than 30 s shows nothing",
+      "rules": ["T12"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"busy","on":true},
+        {"do":"advance","seconds":1300},
+        {"do":"busy","on":false},
+        {"do":"advance","seconds":20},
+        {"do":"busy","on":true},
+        {"do":"advance","seconds":60,"expect":{"held":true,"current":null}},
+        {"do":"busy","on":false},
+        {"do":"advance","seconds":29,"expect":{"current":null}},
+        {"do":"advance","seconds":1,"expect":{"current":{"type":"eye"}}}
+      ]
+    },
+    {
+      "name": "a scheduled break on screen gives way and returns at full length, unrecorded",
+      "rules": ["T12"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":1230,"expect":{"current":{"type":"eye","elapsedSeconds":30}}},
+        {"do":"busy","on":true,"expect":{"current":null,"closed":[false],"events":[]}},
+        {"do":"advance","seconds":100,"expect":{"current":null}},
+        {"do":"busy","on":false},
+        {"do":"advance","seconds":30,"expect":{"current":{"type":"eye","elapsedSeconds":0,"lengthSeconds":50}}}
+      ]
+    },
+    {
+      "name": "manual breaks still work while busy",
+      "rules": ["T12", "T10"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"start","type":"eye"},
+        {"do":"busy","on":true,"expect":{"current":{"type":"eye","source":"manual"}}},
+        {"do":"advance","seconds":50,"expect":{"current":null,"events":[{"kind":"break","type":"eye","outcome":"full","source":"manual"}]}},
+        {"do":"start","type":"move","expect":{"current":{"type":"move"}}}
+      ]
+    },
+    {
+      "name": "a snooze that ends while busy waits too",
+      "rules": ["T12", "T6"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":1200},
+        {"do":"snooze"},
+        {"do":"busy","on":true},
+        {"do":"advance","seconds":400,"expect":{"current":null,"next":{"type":"eye","inSeconds":0},"snoozed":{"type":"eye","remainingSeconds":0}}},
+        {"do":"busy","on":false},
+        {"do":"advance","seconds":30,"expect":{"current":{"type":"eye"}}}
+      ]
+    },
+    {
+      "name": "sleep right after a meeting still counts as a break",
+      "rules": ["T12", "T7"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"busy","on":true},
+        {"do":"advance","seconds":1300},
+        {"do":"busy","on":false},
+        {"do":"away","seconds":60,"expect":{"held":false,"events":[{"kind":"break","type":"eye","outcome":"full","source":"away"}],"remaining":{"eye":1200}}}
+      ]
+    }
+  ]
+}

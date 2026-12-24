@@ -9,7 +9,7 @@ A file is `{ "scenarios": [ ... ] }`. Each scenario has:
 
 | Field | Meaning |
 |---|---|
-| `name`, `rules` | Label, and the PRD rules (`T1`-`T11`) or acceptance checks (`A1`...) covered |
+| `name`, `rules` | Label, and the PRD rules (`T1`-`T12`) or acceptance checks (`A1`...) covered |
 | `start` | Wall time with offset (ISO 8601) at which the engine is created |
 | `settings` | Optional. Per-type overrides of the defaults: `{"eye": {"enabled", "intervalSeconds", "lengthSeconds"}}`, any subset |
 | `saved` | Optional saved state: `activeSeconds` per type, `pauses` per type (`{"until": time or null}`), `lastHeartbeat` |
@@ -30,6 +30,7 @@ The runner keeps a wall clock that starts at `start`.
 | `skip`, `snooze` | | Buttons on the break screen |
 | `pause` | `type` (absent = all), `kind` | `minutes30`, `hour1`, `hours2`, `restOfToday`, `untilResumed` |
 | `resume` | `type` (absent = all) | |
+| `busy` | `on` | Smart mode sees that the user is (not) busy (T12) |
 | `updateSettings` | `settings` | Overrides applied on top of the current settings |
 | `shiftClock` | `seconds` | Change the wall clock only (may be negative) |
 | `setClock` | `to` | Set the wall clock and offset only |
@@ -46,6 +47,7 @@ Any step may have `expect`, checked after it. Only the listed fields are checked
 | `current` | Break on screen: `type`, `source` (`scheduled`, `manual`, `away`), `elapsedSeconds`, `lengthSeconds` |
 | `next` | Next break: `type`, `inSeconds` |
 | `snoozed` | `type`, `remainingSeconds` |
+| `held` | `true` while breaks are held back (T12) |
 | `remaining` | Per type, seconds until due; `null` if disabled or paused |
 | `paused` | Per type, `true` / `false` |
 | `pausedUntil` | Per type, the pause end time |

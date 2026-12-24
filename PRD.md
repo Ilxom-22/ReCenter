@@ -73,6 +73,19 @@ These rules are the heart of the product. The engine must follow them exactly.
 
 **T11. Clock changes.** Durations use a monotonic clock. Time zone, daylight saving and manual clock changes must not trigger, lose or invent breaks. Wall-clock time is used only for timestamps, day boundaries and pause end times. Known limit: "rest of today" can end an hour off if it is chosen on a day before that day's daylight-saving change.
 
+**T12. Smart mode.** While the user is busy, active time counts as usual but no scheduled break is shown and no chime plays. Busy means any of these, each with its own setting (all on by default):
+
+| Setting | Detected by |
+|---|---|
+| In calls and meetings | an app is using the microphone or camera, as noted by Windows |
+| While recording the screen | an app is capturing the screen, as noted by Windows, or a known recorder (such as OBS) is open |
+| In full-screen apps | Windows reports a full-screen app, game or presentation. Remote Desktop and virtual machines do not count, because people work in them full screen |
+
+- A due break waits. Once 30 s have passed without being busy, the largest due break appears (T3). Shorter gaps change nothing.
+- If the user becomes busy during a scheduled break, it closes, is not recorded, and stays due. A manual break stays, and can be started while busy.
+- A snooze that ends while busy waits too. Sleep is credited as usual.
+- Not detected: screen recorders that use neither of the above, and calls listened to on a phone.
+
 ## 3. Screens
 
 Visual style: always dark, one window, system font, one violet accent. The page is a dark diagonal gradient with a violet glow at the top left and a teal glow at the lower right; content sits on rounded, faintly bordered cards with inner tiles. Windows light mode is not followed; Windows high contrast replaces all colours with the system ones. Text meets WCAG AA contrast, keyboard focus is always visible, and there is no blur, shadow, window transparency or animation. The title bar is dark. The window opens at about 1180 x 740 (never larger than the work area) and stacks its cards when narrow. The palette lives in `src/Shared/Palette.xaml`, compiled into both the window and the break screen.
@@ -95,7 +108,7 @@ Visual style: always dark, one window, system font, one violet accent. The page 
 
 Layout: a header with the title and a Dashboard / Settings pill group; a large next-break card with Today beside it; then the three break types, Needs attention and Last 7 days as full-width cards.
 
-1. **Next break**: large countdown and type with one line of guidance; a separate card shows the countdown, Off or Paused for each of the three types. Shows paused or snoozed state instead when relevant.
+1. **Next break**: large countdown and type with one line of guidance; a separate card shows the countdown, Off or Paused for each of the three types. Shows paused, snoozed or held (T12, with the reason) state instead when relevant.
 2. **Start now**: Eye, Move, Long.
 3. **Pause** menu (T9), or **Resume** when paused.
 4. **Needs attention**: at most three short messages, hidden when there are none:
@@ -104,13 +117,15 @@ Layout: a header with the title and a Dashboard / Settings pill group; a large n
    - Fewer than half of today's breaks taken (after at least 4)
    - 3 or more snoozes in the last 2 hours
 5. **Today**: screen time; breaks taken (full + partial) out of breaks offered; per-type counts; skipped; snoozed; longest stretch without a break; time since last standing up.
-6. **Last 7 days**: a bar per day of percentage taken (a track with a dashed 70% line), with average daily screen time, percentage taken over the seven days, and current streak of days at 70% or more. Days with no data are shown as empty, not 0%, and do not break the streak.
+6. **Last 7 days**: a bar per day of percentage taken (a track with a dashed 70% line), with average daily screen time, and current streak of days at 70% or more. Days with no data are shown as empty, not 0%, and do not break the streak.
 
 *Percentage taken* = (full + partial) / (full + partial + skipped). Sleep-derived and manual breaks count as taken. Wording stays factual and makes no medical claims.
 
 ### 3.3 Settings
 
-One page of cards: one per break type showing the current values, presets and a custom box, then general switches and data. Save and Cancel stay visible at the bottom. Enabled, interval and length per type; start with Windows (on); screen lock counts as a break (on); chime (on); reset to defaults; delete all history (with confirmation).
+One page of cards: one per break type showing the current values, presets and a custom box, then smart mode (T12), general switches and data. Save and Cancel stay visible at the bottom. Enabled, interval and length per type; start with Windows (on); screen lock counts as a break (on); chime (on); reset to defaults; delete all history (with confirmation).
+
+Saving shows a toast at the bottom of the page: "Settings saved." for 4 s, or why they were not saved for 10 s. It can be dismissed and is read out by screen readers. After a failure the reason also stays beside the Save button.
 
 ### 3.4 Tray
 
@@ -120,7 +135,7 @@ One page of cards: one per break type showing the current values, presets and a 
 
 ## 4. Not in version 1
 
-Pre-break warning, automatic postponement during calls or presentations, idle detection, strict mode without Skip, data export, installer, auto-update, translations.
+Pre-break warning, idle detection, strict mode without Skip, data export, installer, auto-update, translations.
 
 ## 5. Technical design
 

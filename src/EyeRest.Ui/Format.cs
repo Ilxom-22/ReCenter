@@ -12,6 +12,20 @@ internal static class Format
         _ => "Long",
     };
 
+    /// <summary>Why breaks are held back (T12). null = it has just ended.</summary>
+    public static string Hold(BusyStatus? busy)
+    {
+        if (busy is null) return "Smart mode: you seem to be done. Breaks come back within 30 seconds.";
+        var why = busy.Reason switch
+        {
+            BusyReason.Microphone => $"{busy.App ?? "An app"} is using the microphone",
+            BusyReason.Camera => $"{busy.App ?? "An app"} is using the camera",
+            BusyReason.Recording => $"{busy.App ?? "An app"} is recording or sharing the screen",
+            _ => "an app is full screen",
+        };
+        return $"Smart mode: {why}. Time still counts, and breaks wait until you are done.";
+    }
+
     public static string Guidance(BreakType type) => type switch
     {
         BreakType.Eye => "Look at something 20 ft (6 m) away.",
