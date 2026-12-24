@@ -202,7 +202,7 @@ public sealed class StatsCalculatorTests(ITestOutputHelper output)
     public void StandUpMessageUsesTodayWhenNoneOnRecordAndRespectsEnabled()
     {
         HistoryEvent[] history = [Active(50, 85 * 60), Break(1)];
-        Assert.Contains("You haven't stood up for 1 h 25 min of screen time.", Compute(history).Attention);
+        Assert.Contains("You haven't stood up for 1:25 h of screen time.", Compute(history).Attention);
         var off = new AppSettings { Move = new(false, 3600, 300) };
         Assert.DoesNotContain(Compute(history, off).Attention, m => m.Contains("stood up"));
     }
@@ -229,7 +229,7 @@ public sealed class StatsCalculatorTests(ITestOutputHelper output)
     public void SnoozeMessageCountsTheLastTwoHours()
     {
         Assert.Empty(Compute([Snooze(121), Snooze(10), Snooze(5)]).Attention);
-        Assert.Equal(["You snoozed 3 times in the last 2 hours."], Compute([Snooze(120), Snooze(10), Snooze(0)]).Attention);
+        Assert.Equal(["You snoozed 3 times in the last 2:00 h."], Compute([Snooze(120), Snooze(10), Snooze(0)]).Attention);
     }
 
     [Fact]
@@ -238,7 +238,7 @@ public sealed class StatsCalculatorTests(ITestOutputHelper output)
         var history = Day(0, 0, 4).Concat([Active(3, 7200), Snooze(2), Snooze(2), Snooze(2)]);
         var attention = Compute(history).Attention;
         Assert.Equal(3, attention.Count);
-        Assert.Contains("2 h of", attention[0]);
+        Assert.Contains("2:00 h of", attention[0]);
         Assert.Contains("longest stretch", attention[1]);
         Assert.Contains("breaks offered", attention[2]);
     }

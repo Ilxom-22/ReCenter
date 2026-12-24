@@ -49,7 +49,7 @@ internal partial class OverlayWindow : Window
 
     public void Render(ActiveBreak current)
     {
-        var time = OverlayText.Countdown(current.Remaining);
+        var time = TimeText.BreakCountdown(current.Remaining);
         Heading.Text = OverlayText.Name(current.Type);
         Guidance.Text = OverlayText.Guidance(current.Type);
         Countdown.Text = time;

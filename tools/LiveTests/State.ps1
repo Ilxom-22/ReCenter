@@ -5,12 +5,13 @@ try {
     foreach ($case in @(@(20, 'eye=500 move=600 long=700'), @(30, 'eye=0 move=600 long=700'), @(120, 'eye=0 move=600 long=700'), @(420, 'eye=0 move=0 long=700'), @(2400, 'eye=0 move=0 long=0'))) {
         $dir = New-Data 't8' (Settings) (State 500 600 700 @{} $case[0]) $null
         $p = Start-App $dir; $h = Main-Win $p; Start-Sleep 1; $u = Ui $h
-        $t = (Texts $u | ?{ $_ -match '^(\d+:)?\d+:\d\d$' }) -join ' '
+        $t = (Texts $u | ?{ $_ -match '^\d+:\d\d( h)?$' }) -join '; '
         $m = [regex]::Match($case[1], 'eye=(\d+) move=(\d+) long=(\d+)')
         $left = @((1200 - [int]$m.Groups[1].Value), (3600 - [int]$m.Groups[2].Value), (9000 - [int]$m.Groups[3].Value))
-        $shown = @($t -split ' ' | %{ $x = 0; $_ -split ':' | %{ $x = $x * 60 + [int]$_ }; $x })
+        # "h:mm h" drops the seconds, so such a value covers the whole minute above it.
+        $shown = @($t -split '; ' | %{ $x = 0; ($_ -replace ' h$') -split ':' | %{ $x = $x * 60 + [int]$_ }; if ($_ -match ' h$') { @{ low = $x * 60; high = $x * 60 + 59 } } else { @{ low = $x; high = $x } } })
         $ok = $shown.Count -ge 4
-        for ($i = 0; $i -lt 3 -and $ok; $i++) { if ([math]::Abs($shown[$i + 1] - $left[$i]) -gt 12) { $ok = $false } }
+        for ($i = 0; $i -lt 3 -and $ok; $i++) { if ($left[$i] -lt $shown[$i + 1].low - 12 -or $left[$i] -gt $shown[$i + 1].high + 12) { $ok = $false } }
         Check "T8 gap $($case[0]) s -> $($case[1])" ($ok -and @(Read-Breaks $dir).Count -eq 0) "countdowns(next,eye,move,long)=$t breakRecords=$(@(Read-Breaks $dir).Count)"
         Stop-App $p
     }

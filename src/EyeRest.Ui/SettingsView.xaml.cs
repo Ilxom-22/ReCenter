@@ -16,11 +16,11 @@ public partial class SettingsView : UserControl
     {
         InitializeComponent();
         Eye.Configure("Eye break", "Look at something 20 ft (6 m) away.",
-            new Field([20, 30, 45, 60], "min", 60, "1 to 120"), new Field([20, 30, 50, 60], "s", 1, "10 to 300"));
+            new Field([20, 30, 45, 60], "min", 60, Minutes(1, 120)), new Field([20, 30, 50, 60], "s", 1, "10 to 300"));
         Move.Configure("Move break", "Stand, stretch or walk.",
-            new Field([30, 45, 60, 90], "min", 60, "10 to 240"), new Field([3, 5, 10], "min", 60, "1 to 30"));
+            new Field([30, 45, 60, 90], "min", 60, Minutes(10, 240)), new Field([3, 5, 10], "min", 60, "1 to 30"));
         Long.Configure("Long break", "Leave the computer.",
-            new Field([120, 150, 180], "min", 60, "30 to 480"), new Field([10, 15, 20], "min", 60, "5 to 60"));
+            new Field([120, 150, 180], "min", 60, Minutes(30, 480)), new Field([10, 15, 20], "min", 60, Minutes(5, 60)));
         foreach (var editor in new[] { Eye, Move, Long }) editor.Edited += OnEdited;
         foreach (var box in new[] { Autostart, Lock, Chime })
         {
@@ -28,6 +28,8 @@ public partial class SettingsView : UserControl
             box.Unchecked += (_, _) => OnEdited();
         }
     }
+
+    private static string Minutes(int from, int to) => TimeText.Range(TimeSpan.FromMinutes(from), TimeSpan.FromMinutes(to));
 
     internal void Attach(IAppController controller)
     {

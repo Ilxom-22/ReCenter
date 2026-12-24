@@ -26,19 +26,21 @@ public sealed record AppSettings
     public IReadOnlyList<string> Validate()
     {
         var errors = new List<string>();
-        Range("Eye break interval", Eye.IntervalSeconds, 60, 120 * 60, "1 to 120 minutes");
+        Range("Eye break interval", Eye.IntervalSeconds, 60, 120 * 60);
         Range("Eye break length", Eye.LengthSeconds, 10, 300, "10 to 300 seconds");
-        Range("Move break interval", Move.IntervalSeconds, 10 * 60, 240 * 60, "10 to 240 minutes");
+        Range("Move break interval", Move.IntervalSeconds, 10 * 60, 240 * 60);
         Range("Move break length", Move.LengthSeconds, 60, 30 * 60, "1 to 30 minutes");
-        Range("Long break interval", Long.IntervalSeconds, 30 * 60, 480 * 60, "30 to 480 minutes");
-        Range("Long break length", Long.LengthSeconds, 5 * 60, 60 * 60, "5 to 60 minutes");
+        Range("Long break interval", Long.IntervalSeconds, 30 * 60, 480 * 60);
+        Range("Long break length", Long.LengthSeconds, 5 * 60, 60 * 60);
         if (Eye.LengthSeconds >= Move.LengthSeconds) errors.Add("The eye break must be shorter than the move break.");
         if (Move.LengthSeconds >= Long.LengthSeconds) errors.Add("The move break must be shorter than the long break.");
         return errors;
 
-        void Range(string name, int value, int min, int max, string allowed)
+        void Range(string name, int value, int min, int max, string? allowed = null)
         {
-            if (value < min || value > max) errors.Add($"{name} must be {allowed}.");
+            if (value >= min && value <= max) return;
+            allowed ??= TimeText.Range(TimeSpan.FromSeconds(min), TimeSpan.FromSeconds(max));
+            errors.Add($"{name} must be {allowed}.");
         }
     }
 }

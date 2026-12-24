@@ -55,9 +55,9 @@ internal sealed class DayBar : UserControl
         var date = today ? "Today" : day.Date.ToString("ddd d MMM", CultureInfo.InvariantCulture);
         var text = percent is null
             ? day.ScreenTime > TimeSpan.Zero
-                ? $"{date}: no breaks offered, screen time {Format.Duration(day.ScreenTime)}"
+                ? $"{date}: no breaks offered, screen time {TimeText.Duration(day.ScreenTime)}"
                 : $"{date}: no data"
-            : $"{date}: {Math.Round(percent.Value)}% taken ({day.Taken} of {day.Offered}), screen time {Format.Duration(day.ScreenTime)}";
+            : $"{date}: {Math.Round(percent.Value)}% taken ({day.Taken} of {day.Offered}), screen time {TimeText.Duration(day.ScreenTime)}";
         ToolTip = text;
         AutomationProperties.SetName(this, text);
     }

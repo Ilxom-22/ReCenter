@@ -18,13 +18,6 @@ internal static class OverlayText
         _ => "Step away from the computer for a while",
     };
 
-    public static string Countdown(TimeSpan remaining)
-    {
-        var seconds = (remaining.Ticks + TimeSpan.TicksPerSecond - 1) / TimeSpan.TicksPerSecond;
-        if (seconds <= 0) return "0";
-        return seconds < 60 ? $"{seconds}" : $"{seconds / 60}:{seconds % 60:00}";
-    }
-
     public static string Skip(bool countsAsPartial) => countsAsPartial ? "Skip (counts as partial)" : "Skip";
 
     public static double Progress(ActiveBreak current) =>

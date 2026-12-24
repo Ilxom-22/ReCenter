@@ -6,11 +6,12 @@ namespace EyeRest.Data;
 public sealed class StatsCalculator : IStatsCalculator
 {
     private const int StreakPercent = 70;
+    private static readonly TimeSpan RecentSnoozes = TimeSpan.FromHours(2);
 
     public DashboardStats Compute(IReadOnlyList<HistoryEvent> history, AppSettings settings, DateTimeOffset now, TimeZoneInfo zone)
     {
         var today = DateOf(now, zone);
-        var recentSnoozes = now - TimeSpan.FromHours(2);
+        var recentSnoozes = now - RecentSnoozes;
         var days = new Dictionary<DateOnly, Day>();
         var date = default(DateOnly);
         var day = new Day();
@@ -154,23 +155,15 @@ public sealed class StatsCalculator : IStatsCalculator
     {
         var messages = new List<string>();
         if (settings.Move.Enabled && sinceStood.TotalSeconds > settings.Move.IntervalSeconds)
-            messages.Add($"You haven't stood up for {Duration(sinceStood)} of screen time.");
+            messages.Add($"You haven't stood up for {TimeText.Duration(sinceStood)} of screen time.");
         if (settings.Eye.Enabled && longestStretch.TotalSeconds > 2.0 * settings.Eye.IntervalSeconds)
-            messages.Add($"Your longest stretch without a break today was {Duration(longestStretch)} of screen time.");
+            messages.Add($"Your longest stretch without a break today was {TimeText.Duration(longestStretch)} of screen time.");
         if (offered >= 4 && taken * 2 < offered)
             messages.Add($"You have taken {taken} of {offered} breaks offered today.");
         if (snoozedRecently >= 3)
-            messages.Add($"You snoozed {snoozedRecently} times in the last 2 hours.");
+            messages.Add($"You snoozed {snoozedRecently} times in the last {TimeText.Duration(RecentSnoozes)}.");
         if (messages.Count > 3) messages.RemoveRange(3, messages.Count - 3);
         return messages;
-    }
-
-    private static string Duration(TimeSpan time)
-    {
-        var minutes = (long)time.TotalMinutes;
-        var (hours, rest) = (minutes / 60, minutes % 60);
-        if (hours == 0) return $"{rest} min";
-        return rest == 0 ? $"{hours} h" : $"{hours} h {rest} min";
     }
 
     private sealed class Day

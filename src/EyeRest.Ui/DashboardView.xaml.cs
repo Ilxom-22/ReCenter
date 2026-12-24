@@ -58,17 +58,17 @@ public partial class DashboardView : UserControl
         if (s.Current is { } current)
         {
             label = $"{Format.Name(current.Type)} break in progress";
-            time = Format.Countdown(current.Remaining);
+            time = TimeText.Countdown(current.Remaining);
         }
         else if (s.SnoozedType is { } snoozed && s.SnoozeRemaining is { } remaining)
         {
             label = $"{Format.Name(snoozed)} break snoozed, back in";
-            time = Format.Countdown(remaining);
+            time = TimeText.Countdown(remaining);
         }
         else if (s is { NextType: { } next, NextIn: { } nextIn })
         {
             label = $"Next: {Format.Name(next).ToLowerInvariant()} break in";
-            time = Format.Countdown(nextIn);
+            time = TimeText.Countdown(nextIn);
         }
         else if (enabled.Count == 0)
         {
@@ -98,7 +98,7 @@ public partial class DashboardView : UserControl
             var status = s.Types[i];
             var value = !status.Enabled ? "Off"
                 : status.Pause is not null ? "Paused"
-                : status.Remaining is { } left ? (left > TimeSpan.Zero ? Format.Countdown(left) : "Due")
+                : status.Remaining is { } left ? (left > TimeSpan.Zero ? TimeText.Countdown(left) : "Due")
                 : "--:--";
             _columns[i].Value.Text = value;
         }
@@ -149,13 +149,13 @@ public partial class DashboardView : UserControl
         var hasHistory = stats.Offered > 0 || stats.Last7Days.Any(d => d.TakenPercent is not null);
         FirstRun.Visibility = Show(!hasHistory && stats.Snoozed == 0);
 
-        _today["Screen time"].Text = Format.Duration(stats.ScreenTime);
+        _today["Screen time"].Text = TimeText.Duration(stats.ScreenTime);
         _today["Breaks taken"].Text = Counts(stats.Taken, stats.Offered);
-        _today["Longest unbroken screen time"].Text = Format.Duration(stats.LongestStretch);
+        _today["Longest unbroken screen time"].Text = TimeText.Duration(stats.LongestStretch);
         SetType("Eye breaks", stats.Eye);
         SetType("Move breaks", stats.Move);
         SetType("Long breaks", stats.Long);
-        _today["Screen time since standing"].Text = stats.SinceStoodUp is { } since ? Format.Duration(since) : "No record";
+        _today["Screen time since standing"].Text = stats.SinceStoodUp is { } since ? TimeText.Duration(since) : "No record";
         _today["Skipped"].Text = stats.Skipped.ToString(CultureInfo.CurrentCulture);
         _today["Snoozed"].Text = stats.Snoozed.ToString(CultureInfo.CurrentCulture);
 
@@ -165,7 +165,7 @@ public partial class DashboardView : UserControl
         var streak = stats.StreakDays == 1 ? "1 day" : $"{stats.StreakDays} days";
         Summary.Text = stats.Last7Days.All(d => d.ScreenTime == TimeSpan.Zero && d.TakenPercent is null)
             ? "No history for the last 7 days yet."
-            : $"Average screen time {Format.Duration(stats.AverageDailyScreenTime)} a day.   Streak at 70% or more: {streak}.";
+            : $"Average screen time {TimeText.Duration(stats.AverageDailyScreenTime)} a day.   Streak at 70% or more: {streak}.";
     }
 
     private void SetType(string key, TypeCounts counts)
@@ -234,14 +234,18 @@ public partial class DashboardView : UserControl
             PauseScope.Children.Add(chip);
         }
 
-        foreach (var (text, kind) in new[]
+        TimeSpan half = TimeSpan.FromMinutes(30), one = TimeSpan.FromHours(1), two = TimeSpan.FromHours(2);
+        foreach (var (text, spoken, kind) in new[]
         {
-            ("30 min", PauseKind.Minutes30), ("1 h", PauseKind.Hour1), ("2 h", PauseKind.Hours2),
-            ("Rest of today", PauseKind.RestOfToday), ("Until resumed", PauseKind.UntilResumed),
+            (TimeText.Duration(half), "for 30 min", PauseKind.Minutes30),
+            (TimeText.Duration(one), $"for {TimeText.Words(one)}", PauseKind.Hour1),
+            (TimeText.Duration(two), $"for {TimeText.Words(two)}", PauseKind.Hours2),
+            ("Rest of today", "for the rest of today", PauseKind.RestOfToday),
+            ("Until resumed", "until resumed", PauseKind.UntilResumed),
         })
         {
             var button = new Button { Content = text, Margin = new Thickness(0, 0, 6, 6) };
-            AutomationProperties.SetName(button, $"Pause for {text}".Replace("for Until", "until").Replace("for Rest", "for the rest"));
+            AutomationProperties.SetName(button, $"Pause {spoken}");
             button.Click += (_, _) =>
             {
                 PausePanel.Visibility = Visibility.Collapsed;

@@ -77,6 +77,8 @@ These rules are the heart of the product. The engine must follow them exactly.
 
 Visual style: one window, generous whitespace, one accent colour, system font, follows Windows light/dark mode. No decorative animation.
 
+**Time values.** Everywhere a length of time is shown, one hour or more is written as `h:mm h` (`1:00 h`, `2:11 h`, `10:05 h`), with the seconds cut off, not rounded. Under an hour, countdowns are `m:ss` (plain seconds on the break screen under a minute) and durations are `42 min` or `45 s`. Times of day (`until 14:30`) are not lengths of time. Screen-reader names may say it in words ("2 hours 11 minutes"). Boxes for values in minutes show `h:mm` from 60 minutes and accept minutes or `h:mm`. This rule also applies to the planned Android version.
+
 ### 3.1 Break screen
 
 - Covers every monitor, including the taskbar, above other windows. Handles mixed scaling and monitors added or removed mid-break.

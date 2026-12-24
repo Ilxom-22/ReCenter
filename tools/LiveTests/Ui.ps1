@@ -12,7 +12,7 @@ try {
     $t = Texts $u
     Info 'fresh dashboard texts' ($t -join ' ; ')
     Check 'acc1 fresh: next eye ~20:00' ([bool]($t -match '^(19:5\d|20:00)$')) (($t -match '^\d+:\d\d') -join ',')
-    Check 'acc1 fresh: move ~60:00 long ~2:30:00' (($t -match '^(59:5\d|1:00:00)$').Count -ge 1 -and ($t -match '^(2:29:5\d|2:30:00)$').Count -ge 1) (($t -match '^\d+:\d\d') -join ',')
+    Check 'acc1 fresh: move ~1:00 h long ~2:30 h' (($t -match '^(59:5\d|1:00 h)$').Count -ge 1 -and ($t -match '^(2:29 h|2:30 h)$').Count -ge 1) (($t -match '^\d+:\d\d') -join ',')
     foreach ($b in 'Eye break', 'Move break', 'Long break', 'Pause breaks') { Check "dashboard button $b" ([bool](Find-El $u $b 'Button')) '' }
 
     # pause one type for 30 min: counter freezes, others run
@@ -37,17 +37,17 @@ try {
     Invoke-El $u 'Settings' 'RadioButton'; Start-Sleep -Milliseconds 800
     $names = @(All-Elements $u | ?{ $_.Current.ControlType -eq [Windows.Automation.ControlType]::Edit } | %{ $_.Current.Name })
     Info 'settings edits' ($names -join ' ; ')
-    $ei = 'Eye break interval, custom value in minutes'; $el = 'Eye break length, custom value in seconds'
-    $mi = 'Move break interval, custom value in minutes'; $ml = 'Move break length, custom value in minutes'
-    $li = 'Long break interval, custom value in minutes'; $ll = 'Long break length, custom value in minutes'
-    Check 'settings defaults shown' ((Get-Val $u $ei) -eq '20' -and (Get-Val $u $el) -eq '50' -and (Get-Val $u $mi) -eq '60' -and (Get-Val $u $li) -eq '150' -and (Get-Val $u $ll) -eq '15') "$(Get-Val $u $ei)/$(Get-Val $u $el) $(Get-Val $u $mi)/$(Get-Val $u $ml) $(Get-Val $u $li)/$(Get-Val $u $ll)"
+    $ei = 'Eye break interval, custom value in minutes or hours and minutes'; $el = 'Eye break length, custom value in seconds'
+    $mi = 'Move break interval, custom value in minutes or hours and minutes'; $ml = 'Move break length, custom value in minutes or hours and minutes'
+    $li = 'Long break interval, custom value in minutes or hours and minutes'; $ll = 'Long break length, custom value in minutes or hours and minutes'
+    Check 'settings defaults shown' ((Get-Val $u $ei) -eq '20' -and (Get-Val $u $el) -eq '50' -and (Get-Val $u $mi) -eq '1:00' -and (Get-Val $u $li) -eq '2:30' -and (Get-Val $u $ll) -eq '15') "$(Get-Val $u $ei)/$(Get-Val $u $el) $(Get-Val $u $mi)/$(Get-Val $u $ml) $(Get-Val $u $li)/$(Get-Val $u $ll)"
 
     function Try-Invalid($label, $field, $value, $orig) {
         $before = if (Test-Path "$dir\settings.json") { Get-Content "$dir\settings.json" -Raw }
         Set-Val $u $field $value; Start-Sleep -Milliseconds 200
         $save = Find-El $u 'Save' 'Button'
         if ($save.Current.IsEnabled) { Invoke-El $u 'Save'; Start-Sleep -Milliseconds 500 }
-        $msg = (Texts $u | ?{ $_ -match 'must|enter a number' }) -join ' / '
+        $msg = (Texts $u | ?{ $_ -match 'must|enter a number|enter minutes' }) -join ' / '
         $after = if (Test-Path "$dir\settings.json") { Get-Content "$dir\settings.json" -Raw }
         Check "invalid rejected: $label" ([bool]$msg -and $before -eq $after) "message='$msg' saveEnabled=$($save.Current.IsEnabled) fileUnchanged=$($before -eq $after)"
         Set-Val $u $field $orig; Start-Sleep -Milliseconds 200
@@ -58,9 +58,10 @@ try {
     Try-Invalid 'eye length abc' $el 'abc' '50'
     Try-Invalid 'eye length empty' $el '' '50'
     Try-Invalid 'eye length -20' $el '-20' '50'
-    Try-Invalid 'move interval 9' $mi '9' '60'
+    Try-Invalid 'move interval 9' $mi '9' '1:00'
     Try-Invalid 'move length 31' $ml '31' '5'
-    Try-Invalid 'long interval 481' $li '481' '150'
+    Try-Invalid 'long interval 481' $li '481' '2:30'
+    Try-Invalid 'long interval 2:75' $li '2:75' '2:30'
     Try-Invalid 'long length 4' $ll '4' '15'
     Try-Invalid 'eye 300s >= move 5min' $el '300' '50'
     Try-Invalid 'move 20 >= long 15' $ml '20' '5'

@@ -51,6 +51,39 @@ internal static class Checks
         Program.Press(w, "Cancel");
         Check("cancel restores", Box("Eye break length").Text == "30" && !Named("Save").IsEnabled);
 
+        TextBox interval = Box("Long break interval");
+        bool Label(string unit) => Shows($"{unit}  (30 min to 8:00 h)");
+        RadioButton Chip(string name) => Program.Descendants<RadioButton>(w)
+            .First(r => System.Windows.Automation.AutomationProperties.GetName(r) == name);
+        Check("an hour or more is shown as h:mm",
+            interval.Text == "2:30" && Label("h") && Equals(Chip("Long break interval 2 hours 30 minutes").Content, "2:30 h"));
+        interval.Text = "200";
+        Program.Pump();
+        Check("plain minutes keep the min label", Label("min"));
+        Program.Press(w, "Save");
+        Check("plain minutes are saved and shown as h:mm", c.Settings.Long.IntervalSeconds == 12000 && interval.Text == "3:20" && Label("h"));
+        interval.Text = "2:15";
+        Program.Press(w, "Save");
+        Check("h:mm is saved", c.Settings.Long.IntervalSeconds == 8100);
+        foreach (var bad in new[] { "2:75", "2:5", ":30", "1:00:00" })
+        {
+            interval.Text = bad;
+            Program.Press(w, "Save");
+            Check($"'{bad}' is rejected", c.Settings.Long.IntervalSeconds == 8100 && Shows("minutes 00 to 59"));
+        }
+        interval.Text = "8:01";
+        Program.Press(w, "Save");
+        Check("out of range h:mm is explained", c.Settings.Long.IntervalSeconds == 8100 && Shows("30 min to 8:00 h."));
+        Program.Press(w, "Cancel");
+        c.Settings = c.Settings with { Move = new(true, 3630, 300) };
+        c.Raise();
+        Program.Pump();
+        Check("extra seconds survive an untouched box",
+            Box("Move break interval").Text == "1:00" && !Named("Save").IsEnabled && Chip("Move break interval 1 hour").IsChecked == false);
+        Chip("Move break interval 1 hour").IsChecked = true;
+        Program.Press(w, "Save");
+        Check("choosing the preset then replaces them", c.Settings.Move.IntervalSeconds == 3600);
+
         c.Settings = c.Settings with { ChimeEnabled = false };
         c.Raise();
         Check("outside change is picked up when clean", !Named("Save").IsEnabled);
@@ -70,7 +103,7 @@ internal static class Checks
         Program.Press(w, "Eye break");
         Program.Press(w, "Pause breaks");
         Program.Descendants<RadioButton>(w).First(r => r.IsVisible && Equals(r.Content, "Move")).IsChecked = true;
-        Program.Press(w, "Pause for 1 h");
+        Program.Press(w, "Pause for 1 hour");
         Check("start and pause reach the controller", c.Calls.Contains("start Eye") && c.Calls.Contains("pause Move Hour1"));
 
         w.Close();

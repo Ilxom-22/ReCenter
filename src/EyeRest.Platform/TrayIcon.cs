@@ -60,7 +60,8 @@ public sealed class TrayIcon : ITrayIcon
         var pause = new ToolStripMenuItem("Pause");
         foreach (var (label, kind) in new[]
         {
-            ("30 minutes", PauseKind.Minutes30), ("1 hour", PauseKind.Hour1), ("2 hours", PauseKind.Hours2),
+            ("30 minutes", PauseKind.Minutes30), (TimeText.Duration(TimeSpan.FromHours(1)), PauseKind.Hour1),
+            (TimeText.Duration(TimeSpan.FromHours(2)), PauseKind.Hours2),
             ("Rest of today", PauseKind.RestOfToday), ("Until I resume", PauseKind.UntilResumed),
         })
             pause.DropDownItems.Add(Item(label, () => controller.Pause(null, kind)));

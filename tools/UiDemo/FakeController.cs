@@ -80,9 +80,9 @@ internal sealed class FakeController : IAppController
         if (empty)
             return new DashboardStats(TimeSpan.Zero, none, none, none, 0, TimeSpan.Zero, null, days, TimeSpan.Zero, 0, []);
         string[] attention = _state == "attention"
-            ? ["You haven't stood up for 1 h 25 min of screen time.",
+            ? ["You haven't stood up for 1:25 h of screen time.",
                "Your longest stretch without a break today was 40 min of screen time.",
-               "You snoozed 3 times in the last 2 hours."]
+               "You snoozed 3 times in the last 2:00 h."]
             : [];
         return new DashboardStats(TimeSpan.FromMinutes(325), new(9, 2, 2), new(3, 0, 1), new(1, 0, 0), 3,
             TimeSpan.FromMinutes(52), TimeSpan.FromMinutes(85), days, TimeSpan.FromMinutes(338), 2, attention);

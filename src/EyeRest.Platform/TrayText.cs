@@ -35,6 +35,11 @@ internal static class TrayText
         return $"{OverlayText.Name(next)} {In(wait)}{some}";
     }
 
-    private static string In(TimeSpan wait) =>
-        wait < TimeSpan.FromMinutes(1) ? "in less than 1 min" : $"in {(int)Math.Ceiling(wait.TotalMinutes)} min";
+    // Minutes round up under an hour; from an hour on, the seconds are cut off (PRD section 3).
+    private static string In(TimeSpan wait)
+    {
+        if (wait < TimeSpan.FromMinutes(1)) return "in less than 1 min";
+        var shown = wait < TimeSpan.FromHours(1) ? TimeSpan.FromMinutes(Math.Ceiling(wait.TotalMinutes)) : wait;
+        return $"in {TimeText.Duration(shown)}";
+    }
 }
