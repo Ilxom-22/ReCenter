@@ -1,0 +1,61 @@
+{
+  "scenarios": [
+    {
+      "name": "due exactly when the counter reaches the interval",
+      "rules": ["T2"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":1199,"expect":{"current":null,"next":{"type":"eye","inSeconds":1},"remaining":{"eye":1}}},
+        {"do":"advance","seconds":1,"expect":{"current":{"type":"eye","elapsedSeconds":0,"source":"scheduled","lengthSeconds":50}}}
+      ]
+    },
+    {
+      "name": "a shorter interval applies to time already counted",
+      "rules": ["T2"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":900},
+        {"do":"updateSettings","settings":{"eye":{"intervalSeconds":600}},"expect":{"remaining":{"eye":0},"next":{"type":"eye","inSeconds":0}}},
+        {"do":"advance","seconds":0,"expect":{"current":{"type":"eye","elapsedSeconds":0}}}
+      ]
+    },
+    {
+      "name": "a longer interval applies to time already counted",
+      "rules": ["T2"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":1000},
+        {"do":"updateSettings","settings":{"eye":{"intervalSeconds":1800}},"expect":{"remaining":{"eye":800},"next":{"type":"eye","inSeconds":800}}}
+      ]
+    },
+    {
+      "name": "a changed length applies from the next break",
+      "rules": ["T2"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":1200},
+        {"do":"updateSettings","settings":{"eye":{"lengthSeconds":20}},"expect":{"current":{"type":"eye","elapsedSeconds":0,"lengthSeconds":50}}},
+        {"do":"advance","seconds":50,"expect":{"events":[{"kind":"break","type":"eye","outcome":"full","source":"scheduled","elapsedSeconds":50,"lengthSeconds":50}]}},
+        {"do":"advance","seconds":1200,"expect":{"current":{"type":"eye","elapsedSeconds":0,"lengthSeconds":20}}}
+      ]
+    },
+    {
+      "name": "a disabled type is never due",
+      "rules": ["T2"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "settings": {"eye":{"enabled":false}},
+      "steps": [
+        {"do":"advance","seconds":1200,"expect":{"current":null,"next":{"type":"move","inSeconds":2400}}}
+      ]
+    },
+    {
+      "name": "nothing enabled means no next break",
+      "rules": ["T2"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "settings": {"eye":{"enabled":false},"move":{"enabled":false},"long":{"enabled":false}},
+      "steps": [
+        {"do":"advance","seconds":40000,"expect":{"current":null,"next":null}}
+      ]
+    }
+  ]
+}

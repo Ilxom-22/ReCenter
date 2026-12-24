@@ -1,0 +1,45 @@
+{
+  "scenarios": [
+    {
+      "name": "an eye break resets eye only",
+      "rules": ["T4"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "saved": {"activeSeconds":{"eye":1199,"move":1000,"long":2000}},
+      "steps": [
+        {"do":"advance","seconds":1,"expect":{"current":{"type":"eye"}}},
+        {"do":"advance","seconds":50,"expect":{"remaining":{"eye":1200,"move":2599,"long":6999}}}
+      ]
+    },
+    {
+      "name": "a move break resets move and eye",
+      "rules": ["T4"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "saved": {"activeSeconds":{"eye":500,"move":3599,"long":2000}},
+      "steps": [
+        {"do":"advance","seconds":1,"expect":{"current":{"type":"move"}}},
+        {"do":"advance","seconds":300,"expect":{"remaining":{"eye":1200,"move":3600,"long":6999}}}
+      ]
+    },
+    {
+      "name": "a long break resets everything",
+      "rules": ["T4"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "saved": {"activeSeconds":{"eye":500,"move":1000,"long":8999}},
+      "steps": [
+        {"do":"advance","seconds":1,"expect":{"current":{"type":"long"}}},
+        {"do":"advance","seconds":900,"expect":{"remaining":{"eye":1200,"move":3600,"long":9000}}}
+      ]
+    },
+    {
+      "name": "a partial move break resets like a full one",
+      "rules": ["T4","T5"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":100},
+        {"do":"start","type":"move"},
+        {"do":"advance","seconds":150},
+        {"do":"skip","expect":{"events":[{"kind":"break","type":"move","outcome":"partial","source":"manual","elapsedSeconds":150,"lengthSeconds":300}],"remaining":{"eye":1200,"move":3600,"long":8900}}}
+      ]
+    }
+  ]
+}

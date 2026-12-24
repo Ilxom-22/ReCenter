@@ -1,0 +1,245 @@
+{
+  "scenarios": [
+    {
+      "name": "away 20 s records nothing",
+      "rules": ["T7"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":600},
+        {"do":"away","seconds":20,"expect":{"events":[],"remaining":{"eye":600,"move":3000,"long":8400},"current":null}}
+      ]
+    },
+    {
+      "name": "away 24 s records nothing",
+      "rules": ["T7"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":600},
+        {"do":"away","seconds":24,"expect":{"events":[],"remaining":{"eye":600,"move":3000,"long":8400},"current":null}}
+      ]
+    },
+    {
+      "name": "away 25 s is a partial eye break",
+      "rules": ["T7"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":600},
+        {"do":"away","seconds":25,"expect":{"events":[{"kind":"break","type":"eye","outcome":"partial","source":"away","elapsedSeconds":25,"lengthSeconds":50}],"remaining":{"eye":1200,"move":3000,"long":8400},"current":null}}
+      ]
+    },
+    {
+      "name": "away 30 s is a partial eye break",
+      "rules": ["T7"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":600},
+        {"do":"away","seconds":30,"expect":{"events":[{"kind":"break","type":"eye","outcome":"partial","source":"away","elapsedSeconds":30,"lengthSeconds":50}],"remaining":{"eye":1200,"move":3000,"long":8400},"current":null}}
+      ]
+    },
+    {
+      "name": "away 49 s is a partial eye break",
+      "rules": ["T7"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":600},
+        {"do":"away","seconds":49,"expect":{"events":[{"kind":"break","type":"eye","outcome":"partial","source":"away","elapsedSeconds":49,"lengthSeconds":50}],"remaining":{"eye":1200,"move":3000,"long":8400},"current":null}}
+      ]
+    },
+    {
+      "name": "away 50 s is a full eye break",
+      "rules": ["T7"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":600},
+        {"do":"away","seconds":50,"expect":{"events":[{"kind":"break","type":"eye","outcome":"full","source":"away","elapsedSeconds":50,"lengthSeconds":50}],"remaining":{"eye":1200,"move":3000,"long":8400},"current":null}}
+      ]
+    },
+    {
+      "name": "away 2 min is a full eye break",
+      "rules": ["T7"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":600},
+        {"do":"away","seconds":120,"expect":{"events":[{"kind":"break","type":"eye","outcome":"full","source":"away","elapsedSeconds":120,"lengthSeconds":50}],"remaining":{"eye":1200,"move":3000,"long":8400},"current":null}}
+      ]
+    },
+    {
+      "name": "away 299 s is a full eye break",
+      "rules": ["T7"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":600},
+        {"do":"away","seconds":299,"expect":{"events":[{"kind":"break","type":"eye","outcome":"full","source":"away","elapsedSeconds":299,"lengthSeconds":50}],"remaining":{"eye":1200,"move":3000,"long":8400},"current":null}}
+      ]
+    },
+    {
+      "name": "away 5 min is a full move break",
+      "rules": ["T7"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":600},
+        {"do":"away","seconds":300,"expect":{"events":[{"kind":"break","type":"move","outcome":"full","source":"away","elapsedSeconds":300,"lengthSeconds":300}],"remaining":{"eye":1200,"move":3600,"long":8400},"current":null}}
+      ]
+    },
+    {
+      "name": "away 7 min is a full move break",
+      "rules": ["T7"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":600},
+        {"do":"away","seconds":420,"expect":{"events":[{"kind":"break","type":"move","outcome":"full","source":"away","elapsedSeconds":420,"lengthSeconds":300}],"remaining":{"eye":1200,"move":3600,"long":8400},"current":null}}
+      ]
+    },
+    {
+      "name": "away 899 s is a full move break",
+      "rules": ["T7"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":600},
+        {"do":"away","seconds":899,"expect":{"events":[{"kind":"break","type":"move","outcome":"full","source":"away","elapsedSeconds":899,"lengthSeconds":300}],"remaining":{"eye":1200,"move":3600,"long":8400},"current":null}}
+      ]
+    },
+    {
+      "name": "away 15 min is a full long break",
+      "rules": ["T7"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":600},
+        {"do":"away","seconds":900,"expect":{"events":[{"kind":"break","type":"long","outcome":"full","source":"away","elapsedSeconds":900,"lengthSeconds":900}],"remaining":{"eye":1200,"move":3600,"long":9000},"current":null}}
+      ]
+    },
+    {
+      "name": "away 40 min is one full long break",
+      "rules": ["T7"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":600},
+        {"do":"away","seconds":2400,"expect":{"events":[{"kind":"break","type":"long","outcome":"full","source":"away","elapsedSeconds":2400,"lengthSeconds":900}],"remaining":{"eye":1200,"move":3600,"long":9000},"current":null}}
+      ]
+    },
+    {
+      "name": "away overnight is one full long break",
+      "rules": ["T7"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":600},
+        {"do":"away","seconds":36000,"expect":{"events":[{"kind":"break","type":"long","outcome":"full","source":"away","elapsedSeconds":36000,"lengthSeconds":900}],"remaining":{"eye":1200,"move":3600,"long":9000},"current":null}}
+      ]
+    },
+    {
+      "name": "a disabled eye type gets no partial credit",
+      "rules": ["T7"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "settings": {"eye":{"enabled":false}},
+      "steps": [
+        {"do":"away","seconds":30,"expect":{"events":[]}}
+      ]
+    },
+    {
+      "name": "a disabled move type falls back to eye",
+      "rules": ["T7"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "settings": {"move":{"enabled":false}},
+      "steps": [
+        {"do":"away","seconds":420,"expect":{"events":[{"kind":"break","type":"eye","outcome":"full","source":"away","elapsedSeconds":420,"lengthSeconds":50}]}}
+      ]
+    },
+    {
+      "name": "sleep during a break adds the time already spent",
+      "rules": ["T7"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":1200},
+        {"do":"advance","seconds":20},
+        {"do":"away","seconds":10,"expect":{"current":null,"closed":[false],"events":[{"kind":"break","type":"eye","outcome":"partial","source":"away","elapsedSeconds":30,"lengthSeconds":50}],"remaining":{"eye":1200,"move":2400}}}
+      ]
+    },
+    {
+      "name": "sleep during a move break completes it",
+      "rules": ["T7"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "saved": {"activeSeconds":{"eye":0,"move":3599,"long":0}},
+      "steps": [
+        {"do":"advance","seconds":1},
+        {"do":"advance","seconds":100},
+        {"do":"away","seconds":200,"expect":{"current":null,"events":[{"kind":"break","type":"move","outcome":"full","source":"away","elapsedSeconds":300,"lengthSeconds":300}],"remaining":{"eye":1200,"move":3600}}}
+      ]
+    },
+    {
+      "name": "sleep during a break with no credit brings the break back",
+      "rules": ["T7"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "saved": {"activeSeconds":{"eye":0,"move":3599,"long":0}},
+      "steps": [
+        {"do":"advance","seconds":1,"expect":{"current":{"type":"move"}}},
+        {"do":"away","seconds":10,"expect":{"current":null,"closed":[false],"events":[],"remaining":{"move":0}}},
+        {"do":"advance","seconds":0,"expect":{"current":{"type":"move","elapsedSeconds":0}}}
+      ]
+    },
+    {
+      "name": "sleep during a move break with only eye credit brings move back",
+      "rules": ["T7"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "saved": {"activeSeconds":{"eye":0,"move":3599,"long":0}},
+      "steps": [
+        {"do":"advance","seconds":1,"expect":{"current":{"type":"move"}}},
+        {"do":"advance","seconds":10},
+        {"do":"away","seconds":40,"expect":{"events":[{"kind":"break","type":"eye","outcome":"full","source":"away","elapsedSeconds":50,"lengthSeconds":50}],"remaining":{"eye":1200,"move":0}}},
+        {"do":"advance","seconds":0,"expect":{"current":{"type":"move","elapsedSeconds":0}}}
+      ]
+    },
+    {
+      "name": "an absence covering the snoozed type cancels the snooze",
+      "rules": ["T6","T7"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":1200},
+        {"do":"snooze"},
+        {"do":"away","seconds":50,"expect":{"snoozed":null,"events":[{"kind":"snooze","type":"eye"},{"kind":"break","type":"eye","outcome":"full","source":"away","elapsedSeconds":50,"lengthSeconds":50}]}}
+      ]
+    },
+    {
+      "name": "a partial eye credit also cancels an eye snooze",
+      "rules": ["T6","T7"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":1200},
+        {"do":"snooze"},
+        {"do":"away","seconds":30,"expect":{"snoozed":null,"events":[{"kind":"snooze","type":"eye"},{"kind":"break","type":"eye","outcome":"partial","source":"away","elapsedSeconds":30,"lengthSeconds":50}]}}
+      ]
+    },
+    {
+      "name": "a short absence leaves the snooze as it was",
+      "rules": ["T6","T7"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":1200},
+        {"do":"snooze"},
+        {"do":"advance","seconds":100},
+        {"do":"away","seconds":10,"expect":{"snoozed":{"type":"eye","remainingSeconds":200},"events":[{"kind":"snooze","type":"eye"}]}},
+        {"do":"advance","seconds":200,"expect":{"current":{"type":"eye","elapsedSeconds":0}}}
+      ]
+    },
+    {
+      "name": "an absence smaller than the snoozed type keeps the snooze",
+      "rules": ["T6","T7"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "saved": {"activeSeconds":{"eye":0,"move":3599,"long":0}},
+      "steps": [
+        {"do":"advance","seconds":1},
+        {"do":"snooze"},
+        {"do":"away","seconds":60,"expect":{"snoozed":{"type":"move","remainingSeconds":300},"events":[{"kind":"snooze","type":"move"},{"kind":"break","type":"eye","outcome":"full","source":"away","elapsedSeconds":60,"lengthSeconds":50}]}},
+        {"do":"advance","seconds":300,"expect":{"current":{"type":"move","elapsedSeconds":0}}}
+      ]
+    },
+    {
+      "name": "active time before an absence is recorded",
+      "rules": ["T7"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":90},
+        {"do":"away","seconds":120,"expect":{"activeSeconds":90,"events":[{"kind":"break","type":"eye","outcome":"full","source":"away","elapsedSeconds":120,"lengthSeconds":50}]}}
+      ]
+    }
+  ]
+}

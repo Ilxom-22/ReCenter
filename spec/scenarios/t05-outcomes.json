@@ -1,0 +1,79 @@
+{
+  "scenarios": [
+    {
+      "name": "skip at 24 s of 50 s is skipped",
+      "rules": ["T5"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":1200},
+        {"do":"advance","seconds":24},
+        {"do":"skip","expect":{"current":null,"closed":[false],"events":[{"kind":"break","type":"eye","outcome":"skipped","source":"scheduled","elapsedSeconds":24,"lengthSeconds":50}],"remaining":{"eye":1200,"move":2400,"long":7800}}}
+      ]
+    },
+    {
+      "name": "skip at 25 s of 50 s is partial",
+      "rules": ["T5"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":1200},
+        {"do":"advance","seconds":25},
+        {"do":"skip","expect":{"current":null,"closed":[false],"events":[{"kind":"break","type":"eye","outcome":"partial","source":"scheduled","elapsedSeconds":25,"lengthSeconds":50}],"remaining":{"eye":1200,"move":2400,"long":7800}}}
+      ]
+    },
+    {
+      "name": "a countdown that reaches zero is full",
+      "rules": ["T5"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":1200},
+        {"do":"advance","seconds":49,"expect":{"current":{"type":"eye","elapsedSeconds":49},"events":[]}},
+        {"do":"advance","seconds":1,"expect":{"current":null,"closed":[true],"events":[{"kind":"break","type":"eye","outcome":"full","source":"scheduled","elapsedSeconds":50,"lengthSeconds":50}]}}
+      ]
+    },
+    {
+      "name": "skipping move also resets the eye break that was due",
+      "rules": ["T5"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "saved": {"activeSeconds":{"eye":1199,"move":3599,"long":0}},
+      "steps": [
+        {"do":"advance","seconds":1,"expect":{"current":{"type":"move"}}},
+        {"do":"advance","seconds":10},
+        {"do":"skip","expect":{"events":[{"kind":"break","type":"move","outcome":"skipped","source":"scheduled","elapsedSeconds":10}],"remaining":{"eye":1200,"move":3600}}},
+        {"do":"advance","seconds":1,"expect":{"current":null}}
+      ]
+    },
+    {
+      "name": "skipping also resets an eye break being held by the merge rule",
+      "rules": ["T3","T5"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "saved": {"activeSeconds":{"eye":1199,"move":3479,"long":0}},
+      "steps": [
+        {"do":"advance","seconds":1,"expect":{"current":null}},
+        {"do":"start","type":"long"},
+        {"do":"skip","expect":{"events":[{"kind":"break","type":"long","outcome":"skipped","source":"manual","elapsedSeconds":0}],"remaining":{"eye":1200,"move":120,"long":9000}}}
+      ]
+    },
+    {
+      "name": "skipping leaves types that are not due",
+      "rules": ["T5"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":600},
+        {"do":"start","type":"move"},
+        {"do":"skip","expect":{"events":[{"kind":"break","type":"move","outcome":"skipped","source":"manual"}],"remaining":{"eye":600,"move":3600,"long":8400}}}
+      ]
+    },
+    {
+      "name": "skipping does not reset a paused type",
+      "rules": ["T5","T9"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "saved": {"activeSeconds":{"eye":1200,"move":0,"long":0}},
+      "steps": [
+        {"do":"pause","kind":"untilResumed","type":"eye"},
+        {"do":"start","type":"move"},
+        {"do":"skip","expect":{"events":[{"kind":"break","type":"move","outcome":"skipped","source":"manual"}]}},
+        {"do":"resume","type":"eye","expect":{"remaining":{"eye":0}}}
+      ]
+    }
+  ]
+}

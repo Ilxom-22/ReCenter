@@ -1,0 +1,185 @@
+using System.IO;
+using System.Windows.Threading;
+using EyeRest.Contracts;
+using EyeRest.Core;
+
+namespace EyeRest.App;
+
+/// <summary>Connects the engine to storage, the break screen and the UI. UI thread only.</summary>
+public sealed class AppController : IAppController
+{
+    private static readonly TimeSpan SaveEvery = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan StatsMaxAge = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan FailsafeGrace = TimeSpan.FromSeconds(3);
+
+    private readonly IAppStore _store;
+    private readonly IStatsCalculator _calculator;
+    private readonly IBreakOverlay _overlay;
+    private readonly IAwayMonitor _away;
+    private readonly IAutostart? _autostart;
+    private readonly IChime _chime;
+    private readonly AppClock _clock;
+    private readonly ErrorLog _log;
+    private readonly double _speed;
+    private readonly BreakEngine _engine;
+    private readonly List<HistoryEvent> _history = [];
+
+    private DashboardStats? _stats;
+    private long _statsAt;
+    private long _savedAt = Environment.TickCount64;
+
+    /// <param name="autostart">Null in test runs, so that they never touch the registry.</param>
+    public AppController(IAppStore store, IStatsCalculator calculator, IBreakOverlay overlay, IAwayMonitor away,
+        IAutostart? autostart, IChime chime, AppClock clock, ErrorLog log, double speed)
+    {
+        (_store, _calculator, _overlay, _away, _autostart, _chime, _clock, _log, _speed) =
+            (store, calculator, overlay, away, autostart, chime, clock, log, speed);
+
+        Settings = store.LoadSettings();
+        foreach (var e in store.LoadHistory()) AddToHistory(e);
+
+        _engine = new BreakEngine(Settings, store.LoadState(), _clock.Now);
+        _engine.BreakStarted += OnBreakStarted;
+        _engine.BreakClosed += OnBreakClosed;
+        _engine.Recorded += OnRecorded;
+
+        _overlay.SkipRequested += () => Do(() => _engine.Skip(_clock.Now));
+        _overlay.SnoozeRequested += () => Do(() => _engine.Snooze(_clock.Now));
+        _overlay.FailsafeTriggered += OnFailsafe;
+
+        _away.LockCountsAsAway = Settings.LockCountsAsBreak;
+        _away.Heartbeat += OnHeartbeat;
+        _away.AwayStarted += () => { _overlay.Close(); SaveState(); };
+        _away.Returned += time => Do(() => _engine.ReturnFromAway(time, _clock.Now));
+    }
+
+    public AppSettings Settings { get; private set; }
+    public EngineSnapshot Snapshot => _engine.GetSnapshot();
+    public event Action? Changed;
+    public event Action? QuitRequested;
+
+    public DashboardStats Stats
+    {
+        get
+        {
+            if (_stats is null || Environment.TickCount64 - _statsAt > StatsMaxAge.TotalMilliseconds)
+            {
+                _stats = _calculator.Compute(_history, Settings, _clock.Now, TimeZoneInfo.Local);
+                _statsAt = Environment.TickCount64;
+            }
+            return _stats;
+        }
+    }
+
+    public void Start()
+    {
+        ApplyAutostart();
+        _away.Start();
+    }
+
+    public void StartBreak(BreakType type) => Do(() => _engine.StartBreak(type, _clock.Now));
+    public void Pause(BreakType? type, PauseKind kind) => Do(() => _engine.Pause(type, kind, _clock.Now));
+    public void Resume(BreakType? type) => Do(() => _engine.Resume(type, _clock.Now));
+    public void Quit() => QuitRequested?.Invoke();
+
+    public IReadOnlyList<string> ApplySettings(AppSettings settings)
+    {
+        var errors = settings.Validate();
+        if (errors.Count > 0) return errors;
+        try { _store.SaveSettings(settings); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _log.Write(e);
+            return ["The settings could not be saved. Check that the disk is not full."];
+        }
+        Settings = settings;
+        _away.LockCountsAsAway = settings.LockCountsAsBreak;
+        ApplyAutostart();
+        _stats = null;
+        Do(() => _engine.UpdateSettings(settings));
+        return [];
+    }
+
+    public void DeleteHistory()
+    {
+        if (!TryIo(_store.DeleteHistory)) return;
+        _history.Clear();
+        _stats = null;
+        Changed?.Invoke();
+    }
+
+    public void SaveState()
+    {
+        TryIo(() => _store.SaveState(_engine.ExportState(_clock.Now)));
+        _savedAt = Environment.TickCount64;
+    }
+
+    private void Do(Action action)
+    {
+        action();
+        SaveState();
+        Changed?.Invoke();
+    }
+
+    private void OnHeartbeat(TimeSpan delta)
+    {
+        _engine.Tick(delta, _clock.Now);
+        if (_engine.GetSnapshot().Current is { } current) _overlay.Update(current);
+        if (Environment.TickCount64 - _savedAt >= SaveEvery.TotalMilliseconds) SaveState();
+        Changed?.Invoke();
+    }
+
+    private void OnBreakStarted(ActiveBreak current) => _overlay.Show(current, current.Length / _speed);
+
+    private void OnBreakClosed(bool completed)
+    {
+        _overlay.Close();
+        if (completed && Settings.ChimeEnabled) _chime.Play();
+    }
+
+    private void OnRecorded(HistoryEvent e)
+    {
+        AddToHistory(e);
+        _stats = null;
+        TryIo(() => _store.Append(e));
+    }
+
+    /// <summary>After an unannounced sleep the failsafe can fire just before the absence is reported.
+    /// Wait briefly so the absence is credited instead of recording a skip.</summary>
+    private void OnFailsafe()
+    {
+        var stuck = _engine.GetSnapshot().Current;
+        if (stuck is null) return;
+        var timer = new DispatcherTimer { Interval = FailsafeGrace };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            if (_engine.GetSnapshot().Current is { } now && now.Type == stuck.Type && now.Elapsed >= stuck.Elapsed)
+                Do(() => _engine.Skip(_clock.Now));
+        };
+        timer.Start();
+    }
+
+    /// <summary>Joins neighbouring active spans of one day, so memory and statistics stay small over years.</summary>
+    private void AddToHistory(HistoryEvent e)
+    {
+        if (e is ActiveRecord a && _history.Count > 0 && _history[^1] is ActiveRecord last
+            && last.At.LocalDateTime.Date == a.At.LocalDateTime.Date && a.At >= last.At)
+            _history[^1] = a with { Seconds = a.Seconds + last.Seconds };
+        else
+            _history.Add(e);
+    }
+
+    private void ApplyAutostart()
+    {
+        if (_autostart is null || _autostart.IsEnabled == Settings.StartWithWindows) return;
+        try { _autostart.Set(Settings.StartWithWindows); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException) { _log.Write(e); }
+    }
+
+    private bool TryIo(Action action)
+    {
+        try { action(); return true; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { _log.Write(e); return false; }
+    }
+}

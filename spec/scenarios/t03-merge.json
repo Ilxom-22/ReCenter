@@ -1,0 +1,85 @@
+{
+  "scenarios": [
+    {
+      "name": "eye and move due together show only move",
+      "rules": ["T3"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "saved": {"activeSeconds":{"eye":1199,"move":3599,"long":100}},
+      "steps": [
+        {"do":"advance","seconds":1,"expect":{"current":{"type":"move","elapsedSeconds":0,"source":"scheduled","lengthSeconds":300}}},
+        {"do":"advance","seconds":300,"expect":{"current":null,"events":[{"kind":"break","type":"move","outcome":"full","source":"scheduled"}],"remaining":{"eye":1200,"move":3600}}}
+      ]
+    },
+    {
+      "name": "all three due show only long",
+      "rules": ["T3"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "saved": {"activeSeconds":{"eye":1199,"move":3599,"long":8999}},
+      "steps": [
+        {"do":"advance","seconds":1,"expect":{"current":{"type":"long","elapsedSeconds":0,"lengthSeconds":900}}}
+      ]
+    },
+    {
+      "name": "the smaller type waits when the larger is due in exactly 2 minutes",
+      "rules": ["T3"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "saved": {"activeSeconds":{"eye":1199,"move":3479,"long":0}},
+      "steps": [
+        {"do":"advance","seconds":1,"expect":{"current":null,"next":{"type":"move","inSeconds":120},"remaining":{"eye":0,"move":120}}},
+        {"do":"advance","seconds":119,"expect":{"current":null,"next":{"type":"move","inSeconds":1}}},
+        {"do":"advance","seconds":1,"expect":{"current":{"type":"move","elapsedSeconds":0}}}
+      ]
+    },
+    {
+      "name": "no waiting when the larger is 121 seconds away",
+      "rules": ["T3"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "saved": {"activeSeconds":{"eye":1199,"move":3478,"long":0}},
+      "steps": [
+        {"do":"check","expect":{"next":{"type":"eye","inSeconds":1}}},
+        {"do":"advance","seconds":1,"expect":{"current":{"type":"eye","elapsedSeconds":0}}}
+      ]
+    },
+    {
+      "name": "waiting chains from eye to move to long",
+      "rules": ["T3"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "saved": {"activeSeconds":{"eye":1199,"move":3499,"long":8799}},
+      "steps": [
+        {"do":"check","expect":{"next":{"type":"long","inSeconds":201}}},
+        {"do":"advance","seconds":200,"expect":{"current":null}},
+        {"do":"advance","seconds":1,"expect":{"current":{"type":"long","elapsedSeconds":0}}}
+      ]
+    },
+    {
+      "name": "eye waits for long when move is far off",
+      "rules": ["T3"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "saved": {"activeSeconds":{"eye":1199,"move":0,"long":8939}},
+      "steps": [
+        {"do":"check","expect":{"next":{"type":"long","inSeconds":61}}},
+        {"do":"advance","seconds":61,"expect":{"current":{"type":"long","elapsedSeconds":0}}}
+      ]
+    },
+    {
+      "name": "a paused larger type is not waited for",
+      "rules": ["T3","T9"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "saved": {"activeSeconds":{"eye":1199,"move":3599,"long":0}},
+      "steps": [
+        {"do":"pause","kind":"untilResumed","type":"move"},
+        {"do":"advance","seconds":1,"expect":{"current":{"type":"eye","elapsedSeconds":0}}}
+      ]
+    },
+    {
+      "name": "a disabled larger type is not waited for",
+      "rules": ["T3"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "settings": {"move":{"enabled":false}},
+      "saved": {"activeSeconds":{"eye":1199,"move":3599,"long":0}},
+      "steps": [
+        {"do":"advance","seconds":1,"expect":{"current":{"type":"eye","elapsedSeconds":0}}}
+      ]
+    }
+  ]
+}

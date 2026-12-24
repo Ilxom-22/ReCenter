@@ -1,0 +1,151 @@
+{
+  "scenarios": [
+    {
+      "name": "pause minutes30 freezes counters and then ends",
+      "rules": ["T9"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":600},
+        {"do":"pause","kind":"minutes30","expect":{"remaining":{"eye":null,"move":null,"long":null},"next":null}},
+        {"do":"advance","seconds":1799,"expect":{"current":null,"paused":{"eye":true,"move":true,"long":true}}},
+        {"do":"advance","seconds":1,"expect":{"paused":{"eye":false,"move":false,"long":false},"remaining":{"eye":600,"move":3000,"long":8400}}}
+      ]
+    },
+    {
+      "name": "pause hour1 freezes counters and then ends",
+      "rules": ["T9"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":600},
+        {"do":"pause","kind":"hour1","expect":{"remaining":{"eye":null,"move":null,"long":null},"next":null}},
+        {"do":"advance","seconds":3599,"expect":{"current":null,"paused":{"eye":true,"move":true,"long":true}}},
+        {"do":"advance","seconds":1,"expect":{"paused":{"eye":false,"move":false,"long":false},"remaining":{"eye":600,"move":3000,"long":8400}}}
+      ]
+    },
+    {
+      "name": "pause hours2 freezes counters and then ends",
+      "rules": ["T9"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":600},
+        {"do":"pause","kind":"hours2","expect":{"remaining":{"eye":null,"move":null,"long":null},"next":null}},
+        {"do":"advance","seconds":7199,"expect":{"current":null,"paused":{"eye":true,"move":true,"long":true}}},
+        {"do":"advance","seconds":1,"expect":{"paused":{"eye":false,"move":false,"long":false},"remaining":{"eye":600,"move":3000,"long":8400}}}
+      ]
+    },
+    {
+      "name": "pause until resumed",
+      "rules": ["T9"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":600},
+        {"do":"pause","kind":"untilResumed"},
+        {"do":"advance","seconds":100000,"expect":{"current":null,"paused":{"eye":true}}},
+        {"do":"restart","offSeconds":10,"expect":{"paused":{"eye":true}}},
+        {"do":"resume","expect":{"paused":{"eye":false},"remaining":{"eye":600,"move":3000,"long":8400}}}
+      ]
+    },
+    {
+      "name": "pausing one type leaves the others counting",
+      "rules": ["T9"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"pause","kind":"untilResumed","type":"eye","expect":{"paused":{"eye":true,"move":false}}},
+        {"do":"advance","seconds":3600,"expect":{"current":{"type":"move"}}}
+      ]
+    },
+    {
+      "name": "rest of today survives a restart and ends at local midnight",
+      "rules": ["T9"],
+      "start": "2026-03-02T22:00:00+01:00",
+      "steps": [
+        {"do":"pause","kind":"restOfToday","expect":{"pausedUntil":{"eye":"2026-03-03T00:00:00+01:00"}}},
+        {"do":"restart","offSeconds":60,"expect":{"paused":{"eye":true}}},
+        {"do":"advance","seconds":7139,"expect":{"paused":{"eye":true}}},
+        {"do":"advance","seconds":1,"expect":{"paused":{"eye":false},"remaining":{"eye":1200,"move":3600,"long":9000}}}
+      ]
+    },
+    {
+      "name": "a pause that ended while closed is gone at start",
+      "rules": ["T8","T9"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"pause","kind":"minutes30"},
+        {"do":"restart","offSeconds":1800,"expect":{"paused":{"eye":false}}}
+      ]
+    },
+    {
+      "name": "a pause ending inside one long step lets counting resume",
+      "rules": ["T9"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"pause","kind":"minutes30"},
+        {"do":"advance","seconds":2999,"expect":{"current":null,"remaining":{"eye":1}}},
+        {"do":"advance","seconds":1,"expect":{"current":{"type":"eye","elapsedSeconds":0}}}
+      ]
+    },
+    {
+      "name": "sleep is still credited during a pause",
+      "rules": ["T7","T9"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":600},
+        {"do":"pause","kind":"untilResumed"},
+        {"do":"away","seconds":420,"expect":{"events":[{"kind":"break","type":"move","outcome":"full","source":"away","elapsedSeconds":420,"lengthSeconds":300}]}},
+        {"do":"resume","expect":{"remaining":{"eye":1200,"move":3600,"long":8400}}}
+      ]
+    },
+    {
+      "name": "a manual start works while paused",
+      "rules": ["T9","T10"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"pause","kind":"untilResumed"},
+        {"do":"start","type":"eye"},
+        {"do":"advance","seconds":50,"expect":{"events":[{"kind":"break","type":"eye","outcome":"full","source":"manual","elapsedSeconds":50,"lengthSeconds":50}]}}
+      ]
+    },
+    {
+      "name": "pausing closes the visible scheduled break without recording it",
+      "rules": ["T9"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":1200},
+        {"do":"pause","kind":"untilResumed","type":"eye","expect":{"current":null,"closed":[false],"events":[]}},
+        {"do":"resume","type":"eye","expect":{"remaining":{"eye":0}}},
+        {"do":"advance","seconds":0,"expect":{"current":{"type":"eye","elapsedSeconds":0}}}
+      ]
+    },
+    {
+      "name": "pausing all cancels a snooze",
+      "rules": ["T6","T9"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":1200},
+        {"do":"snooze"},
+        {"do":"pause","kind":"hour1","expect":{"snoozed":null,"events":[{"kind":"snooze","type":"eye"}]}},
+        {"do":"advance","seconds":600,"expect":{"current":null}}
+      ]
+    },
+    {
+      "name": "pausing another type keeps the visible break",
+      "rules": ["T9"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":1200},
+        {"do":"pause","kind":"hour1","type":"move","expect":{"current":{"type":"eye"}}},
+        {"do":"advance","seconds":50,"expect":{"events":[{"kind":"break","type":"eye","outcome":"full","source":"scheduled"}]}}
+      ]
+    },
+    {
+      "name": "pausing does not close a manual break",
+      "rules": ["T9","T10"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"start","type":"eye"},
+        {"do":"pause","kind":"hour1","expect":{"current":{"type":"eye"}}},
+        {"do":"advance","seconds":50,"expect":{"events":[{"kind":"break","type":"eye","outcome":"full","source":"manual"}]}}
+      ]
+    }
+  ]
+}

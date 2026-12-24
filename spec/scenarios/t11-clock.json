@@ -1,0 +1,49 @@
+{
+  "scenarios": [
+    {
+      "name": "moving the clock forward does not trigger a break",
+      "rules": ["T11"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":600},
+        {"do":"shiftClock","seconds":86400},
+        {"do":"advance","seconds":0,"expect":{"current":null,"remaining":{"eye":600,"move":3000,"long":8400}}},
+        {"do":"advance","seconds":600,"expect":{"current":{"type":"eye"}}}
+      ]
+    },
+    {
+      "name": "moving the clock back does not lose a break",
+      "rules": ["T11"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":600},
+        {"do":"shiftClock","seconds":-86400},
+        {"do":"advance","seconds":599,"expect":{"current":null}},
+        {"do":"advance","seconds":1,"expect":{"current":{"type":"eye"}}}
+      ]
+    },
+    {
+      "name": "a time zone change does not affect counters or snooze",
+      "rules": ["T11"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":1200},
+        {"do":"snooze"},
+        {"do":"setClock","to":"2026-03-02T03:20:00-05:00"},
+        {"do":"advance","seconds":299,"expect":{"current":null}},
+        {"do":"advance","seconds":1,"expect":{"current":{"type":"eye"},"events":[{"kind":"snooze","type":"eye"}]}}
+      ]
+    },
+    {
+      "name": "a pause ends at its wall clock time",
+      "rules": ["T9","T11"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":600},
+        {"do":"pause","kind":"hours2"},
+        {"do":"shiftClock","seconds":7200},
+        {"do":"advance","seconds":0,"expect":{"paused":{"eye":false},"current":null,"remaining":{"eye":600,"move":3000,"long":8400}}}
+      ]
+    }
+  ]
+}

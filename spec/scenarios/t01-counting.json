@@ -1,0 +1,43 @@
+{
+  "scenarios": [
+    {
+      "name": "time on the break screen is not counted",
+      "rules": ["T1"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":1200,"expect":{"current":{"type":"eye","elapsedSeconds":0,"source":"scheduled","lengthSeconds":50},"remaining":{"move":2400,"long":7800}}},
+        {"do":"advance","seconds":20,"expect":{"current":{"type":"eye","elapsedSeconds":20},"remaining":{"move":2400},"next":null}},
+        {"do":"advance","seconds":30,"expect":{"current":null,"closed":[true],"events":[{"kind":"break","type":"eye","outcome":"full","source":"scheduled","elapsedSeconds":50,"lengthSeconds":50}],"remaining":{"eye":1200,"move":2400,"long":7800},"activeSeconds":1200}}
+      ]
+    },
+    {
+      "name": "a disabled type does not count and resumes from where it was",
+      "rules": ["T1"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "settings": {"move":{"enabled":false}},
+      "steps": [
+        {"do":"advance","seconds":600,"expect":{"remaining":{"eye":600,"move":null}}},
+        {"do":"updateSettings","settings":{"move":{"enabled":true}},"expect":{"remaining":{"move":3600}}}
+      ]
+    },
+    {
+      "name": "active time is recorded while everything is paused",
+      "rules": ["T1","T9"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"pause","kind":"untilResumed"},
+        {"do":"advance","seconds":300,"expect":{"activeSeconds":300,"current":null,"next":null,"remaining":{"eye":null,"move":null,"long":null}}}
+      ]
+    },
+    {
+      "name": "counters run during a snooze",
+      "rules": ["T1","T6"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":1200},
+        {"do":"snooze","expect":{"events":[{"kind":"snooze","type":"eye"}]}},
+        {"do":"advance","seconds":100,"expect":{"remaining":{"eye":0,"move":2300,"long":7700},"activeSeconds":1260}}
+      ]
+    }
+  ]
+}

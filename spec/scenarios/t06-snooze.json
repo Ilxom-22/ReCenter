@@ -1,0 +1,84 @@
+{
+  "scenarios": [
+    {
+      "name": "snooze returns after 5 minutes at full length",
+      "rules": ["T6"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":1200},
+        {"do":"advance","seconds":10,"expect":{"current":{"type":"eye","elapsedSeconds":10}}},
+        {"do":"snooze","expect":{"current":null,"closed":[false],"events":[{"kind":"snooze","type":"eye"}],"snoozed":{"type":"eye","remainingSeconds":300},"next":{"type":"eye","inSeconds":300},"remaining":{"move":2400}}},
+        {"do":"advance","seconds":299,"expect":{"current":null,"snoozed":{"type":"eye","remainingSeconds":1}}},
+        {"do":"advance","seconds":1,"expect":{"current":{"type":"eye","elapsedSeconds":0,"source":"scheduled","lengthSeconds":50},"snoozed":null}}
+      ]
+    },
+    {
+      "name": "snoozes are unlimited",
+      "rules": ["T6"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":1200},
+        {"do":"snooze"},
+        {"do":"advance","seconds":300,"expect":{"current":{"type":"eye","elapsedSeconds":0}}},
+        {"do":"snooze"},
+        {"do":"advance","seconds":300,"expect":{"current":{"type":"eye","elapsedSeconds":0}}},
+        {"do":"snooze"},
+        {"do":"advance","seconds":300,"expect":{"current":{"type":"eye","elapsedSeconds":0},"events":[{"kind":"snooze","type":"eye"},{"kind":"snooze","type":"eye"},{"kind":"snooze","type":"eye"}]}}
+      ]
+    },
+    {
+      "name": "a larger break becoming due during a snooze waits and replaces the snoozed one",
+      "rules": ["T6"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "saved": {"activeSeconds":{"eye":1199,"move":3400,"long":0}},
+      "steps": [
+        {"do":"advance","seconds":1,"expect":{"current":{"type":"eye"}}},
+        {"do":"snooze","expect":{"next":{"type":"move","inSeconds":300},"events":[{"kind":"snooze","type":"eye"}]}},
+        {"do":"advance","seconds":199,"expect":{"current":null,"next":{"type":"move","inSeconds":101},"remaining":{"move":0}}},
+        {"do":"advance","seconds":101,"expect":{"current":{"type":"move","elapsedSeconds":0,"source":"scheduled"}}}
+      ]
+    },
+    {
+      "name": "a manually started break returns after snooze although not due",
+      "rules": ["T6","T10"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":100},
+        {"do":"start","type":"move"},
+        {"do":"snooze","expect":{"next":{"type":"move","inSeconds":300},"events":[{"kind":"snooze","type":"move"}]}},
+        {"do":"advance","seconds":300,"expect":{"current":{"type":"move","elapsedSeconds":0,"source":"manual","lengthSeconds":300}}}
+      ]
+    },
+    {
+      "name": "disabling the snoozed type cancels the snooze",
+      "rules": ["T6"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":1200},
+        {"do":"snooze","expect":{"events":[{"kind":"snooze","type":"eye"}]}},
+        {"do":"updateSettings","settings":{"eye":{"enabled":false}},"expect":{"snoozed":null}},
+        {"do":"advance","seconds":600,"expect":{"current":null}}
+      ]
+    },
+    {
+      "name": "disabling the visible type lets the break continue",
+      "rules": ["T6"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":1200},
+        {"do":"updateSettings","settings":{"eye":{"enabled":false}},"expect":{"current":{"type":"eye"}}},
+        {"do":"advance","seconds":50,"expect":{"events":[{"kind":"break","type":"eye","outcome":"full","source":"scheduled"}]}}
+      ]
+    },
+    {
+      "name": "starting a break cancels the snooze",
+      "rules": ["T6","T10"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":1200},
+        {"do":"snooze"},
+        {"do":"start","type":"move","expect":{"snoozed":null,"current":{"type":"move"},"events":[{"kind":"snooze","type":"eye"}]}}
+      ]
+    }
+  ]
+}

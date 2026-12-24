@@ -1,0 +1,102 @@
+{
+  "scenarios": [
+    {
+      "name": "check 1: default timeline of eye, move and long breaks",
+      "rules": ["A1"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":1199,"expect":{"current":null}},
+        {"do":"advance","seconds":1,"expect":{"current":{"type":"eye","elapsedSeconds":0,"source":"scheduled","lengthSeconds":50}}},
+        {"do":"advance","seconds":50,"expect":{"current":null,"events":[{"kind":"break","type":"eye","outcome":"full","source":"scheduled","elapsedSeconds":50,"lengthSeconds":50}]}},
+        {"do":"advance","seconds":1199,"expect":{"current":null}},
+        {"do":"advance","seconds":1,"expect":{"current":{"type":"eye","elapsedSeconds":0,"source":"scheduled","lengthSeconds":50}}},
+        {"do":"advance","seconds":50,"expect":{"current":null,"events":[{"kind":"break","type":"eye","outcome":"full","source":"scheduled","elapsedSeconds":50,"lengthSeconds":50}]}},
+        {"do":"advance","seconds":1199,"expect":{"current":null}},
+        {"do":"advance","seconds":1,"expect":{"current":{"type":"move","elapsedSeconds":0,"source":"scheduled","lengthSeconds":300}}},
+        {"do":"advance","seconds":300,"expect":{"current":null,"events":[{"kind":"break","type":"move","outcome":"full","source":"scheduled","elapsedSeconds":300,"lengthSeconds":300}]}},
+        {"do":"advance","seconds":1199,"expect":{"current":null}},
+        {"do":"advance","seconds":1,"expect":{"current":{"type":"eye","elapsedSeconds":0,"source":"scheduled","lengthSeconds":50}}},
+        {"do":"advance","seconds":50,"expect":{"current":null,"events":[{"kind":"break","type":"eye","outcome":"full","source":"scheduled","elapsedSeconds":50,"lengthSeconds":50}]}},
+        {"do":"advance","seconds":1199,"expect":{"current":null}},
+        {"do":"advance","seconds":1,"expect":{"current":{"type":"eye","elapsedSeconds":0,"source":"scheduled","lengthSeconds":50}}},
+        {"do":"advance","seconds":50,"expect":{"current":null,"events":[{"kind":"break","type":"eye","outcome":"full","source":"scheduled","elapsedSeconds":50,"lengthSeconds":50}]}},
+        {"do":"advance","seconds":1199,"expect":{"current":null}},
+        {"do":"advance","seconds":1,"expect":{"current":{"type":"move","elapsedSeconds":0,"source":"scheduled","lengthSeconds":300}}},
+        {"do":"advance","seconds":300,"expect":{"current":null,"events":[{"kind":"break","type":"move","outcome":"full","source":"scheduled","elapsedSeconds":300,"lengthSeconds":300}]}},
+        {"do":"advance","seconds":1199,"expect":{"current":null}},
+        {"do":"advance","seconds":1,"expect":{"current":{"type":"eye","elapsedSeconds":0,"source":"scheduled","lengthSeconds":50}}},
+        {"do":"advance","seconds":50,"expect":{"current":null,"events":[{"kind":"break","type":"eye","outcome":"full","source":"scheduled","elapsedSeconds":50,"lengthSeconds":50}]}},
+        {"do":"advance","seconds":599,"expect":{"current":null}},
+        {"do":"advance","seconds":1,"expect":{"current":{"type":"long","elapsedSeconds":0,"source":"scheduled","lengthSeconds":900}}},
+        {"do":"advance","seconds":900,"expect":{"current":null,"events":[{"kind":"break","type":"long","outcome":"full","source":"scheduled","elapsedSeconds":900,"lengthSeconds":900}]}}
+      ]
+    },
+    {
+      "name": "check 2: skip at 24 s, 25 s and zero",
+      "rules": ["A2"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":1200},
+        {"do":"advance","seconds":24},
+        {"do":"skip","expect":{"events":[{"kind":"break","type":"eye","outcome":"skipped","source":"scheduled","elapsedSeconds":24}]}},
+        {"do":"advance","seconds":1200},
+        {"do":"advance","seconds":25},
+        {"do":"skip","expect":{"events":[{"kind":"break","type":"eye","outcome":"partial","source":"scheduled","elapsedSeconds":25}]}},
+        {"do":"advance","seconds":1200,"expect":{"current":{"type":"move"}}},
+        {"do":"advance","seconds":300,"expect":{"events":[{"kind":"break","type":"move","outcome":"full","source":"scheduled"}]}}
+      ]
+    },
+    {
+      "name": "check 3: snooze returns after 5 min at full length",
+      "rules": ["A3"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":1200},
+        {"do":"advance","seconds":30},
+        {"do":"snooze","expect":{"events":[{"kind":"snooze","type":"eye"}]}},
+        {"do":"advance","seconds":299,"expect":{"current":null}},
+        {"do":"advance","seconds":1,"expect":{"current":{"type":"eye","elapsedSeconds":0,"lengthSeconds":50}}},
+        {"do":"advance","seconds":49,"expect":{"current":{"type":"eye","elapsedSeconds":49}}},
+        {"do":"advance","seconds":1,"expect":{"events":[{"kind":"break","type":"eye","outcome":"full","source":"scheduled"}]}}
+      ]
+    },
+    {
+      "name": "check 4: every row of the sleep table in sequence",
+      "rules": ["A4"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"away","seconds":20,"expect":{"events":[]}},
+        {"do":"away","seconds":30,"expect":{"events":[{"kind":"break","type":"eye","outcome":"partial","source":"away","elapsedSeconds":30,"lengthSeconds":50}]}},
+        {"do":"away","seconds":120,"expect":{"events":[{"kind":"break","type":"eye","outcome":"full","source":"away","elapsedSeconds":120,"lengthSeconds":50}]}},
+        {"do":"away","seconds":420,"expect":{"events":[{"kind":"break","type":"move","outcome":"full","source":"away","elapsedSeconds":420,"lengthSeconds":300}]}},
+        {"do":"away","seconds":2400,"expect":{"events":[{"kind":"break","type":"long","outcome":"full","source":"away","elapsedSeconds":2400,"lengthSeconds":900}]}},
+        {"do":"away","seconds":36000,"expect":{"events":[{"kind":"break","type":"long","outcome":"full","source":"away","elapsedSeconds":36000,"lengthSeconds":900}]}}
+      ]
+    },
+    {
+      "name": "check 5: rest of today survives a restart and ends at midnight",
+      "rules": ["A5"],
+      "start": "2026-03-02T22:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":600},
+        {"do":"pause","kind":"restOfToday"},
+        {"do":"restart","offSeconds":3600,"expect":{"paused":{"eye":true,"move":true,"long":true}}},
+        {"do":"advance","seconds":2999,"expect":{"paused":{"eye":true},"current":null}},
+        {"do":"advance","seconds":1,"expect":{"paused":{"eye":false,"move":false,"long":false}}}
+      ]
+    },
+    {
+      "name": "check 9: clock changes neither trigger nor lose a break",
+      "rules": ["A9"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":1100},
+        {"do":"shiftClock","seconds":7200},
+        {"do":"advance","seconds":0,"expect":{"current":null}},
+        {"do":"shiftClock","seconds":-14400},
+        {"do":"advance","seconds":99,"expect":{"current":null}},
+        {"do":"advance","seconds":1,"expect":{"current":{"type":"eye"}}}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "scenarios": [
+    {
+      "name": "a manual break can be completed",
+      "rules": ["T10"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":100},
+        {"do":"start","type":"long","expect":{"current":{"type":"long","elapsedSeconds":0,"source":"manual","lengthSeconds":900}}},
+        {"do":"advance","seconds":900,"expect":{"events":[{"kind":"break","type":"long","outcome":"full","source":"manual","elapsedSeconds":900,"lengthSeconds":900}],"remaining":{"eye":1200,"move":3600,"long":9000}}}
+      ]
+    },
+    {
+      "name": "a second start is ignored while a break is on screen",
+      "rules": ["T10"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"start","type":"eye"},
+        {"do":"advance","seconds":10},
+        {"do":"start","type":"long","expect":{"current":{"type":"eye","elapsedSeconds":10}}}
+      ]
+    },
+    {
+      "name": "a disabled type can be started",
+      "rules": ["T10"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "settings": {"move":{"enabled":false,"intervalSeconds":3600,"lengthSeconds":300}},
+      "steps": [
+        {"do":"start","type":"move"},
+        {"do":"advance","seconds":300,"expect":{"events":[{"kind":"break","type":"move","outcome":"full","source":"manual","elapsedSeconds":300,"lengthSeconds":300}]}}
+      ]
+    },
+    {
+      "name": "a manual skip below half is skipped",
+      "rules": ["T5","T10"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"start","type":"eye"},
+        {"do":"advance","seconds":24},
+        {"do":"skip","expect":{"events":[{"kind":"break","type":"eye","outcome":"skipped","source":"manual","elapsedSeconds":24}]}}
+      ]
+    },
+    {
+      "name": "skip and snooze do nothing without a break",
+      "rules": ["T10"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"skip"},
+        {"do":"snooze","expect":{"events":[],"closed":[],"snoozed":null}}
+      ]
+    }
+  ]
+}
