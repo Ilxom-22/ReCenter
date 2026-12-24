@@ -10,6 +10,17 @@ if ($running) {
     $running | Wait-Process -Timeout 10
 }
 New-Item -ItemType Directory -Force "$PSScriptRoot\dist" | Out-Null
-Copy-Item $new $target -Force
+# Windows can keep the exe locked for a few seconds after the app has closed, so keep trying.
+$giveUp = (Get-Date).AddSeconds(30)
+while ($true) {
+    try { Copy-Item $new $target -Force; break }
+    catch {
+        if ((Get-Date) -gt $giveUp) {
+            if ($running) { Start-Process $target }
+            throw "Could not replace $target, so the old version was kept. $_"
+        }
+        Start-Sleep -Milliseconds 500
+    }
+}
 Start-Process $target
 "EyeRest $((Get-Item $target).VersionInfo.ProductVersion.Split("+")[0]) is running."
