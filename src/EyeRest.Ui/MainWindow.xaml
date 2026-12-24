@@ -1,7 +1,7 @@
 <Window x:Class="EyeRest.Ui.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="clr-namespace:EyeRest.Ui"
-        Title="EyeRest" Width="760" Height="720" MinWidth="560" MinHeight="440"
+        Title="EyeRest" Width="1180" Height="740" MinWidth="560" MinHeight="440"
         WindowStartupLocation="CenterScreen"
         FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
@@ -9,6 +9,7 @@
   <Window.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/EyeRest.Ui;component/Palette.xaml"/>
         <ResourceDictionary Source="/EyeRest.Ui;component/Styles.xaml"/>
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
@@ -18,15 +19,23 @@
       <RowDefinition Height="Auto"/>
       <RowDefinition Height="*"/>
     </Grid.RowDefinitions>
-    <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Line}">
-      <DockPanel MaxWidth="704" Margin="28,12,28,8">
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-          <RadioButton x:Name="DashboardTab" Style="{StaticResource Tab}" Content="Dashboard" IsChecked="True" Checked="OnTab"/>
-          <RadioButton x:Name="SettingsTab" Style="{StaticResource Tab}" Content="Settings" Checked="OnTab"/>
+    <Rectangle Grid.RowSpan="2" Fill="{DynamicResource PageBase}" IsHitTestVisible="False"/>
+    <Rectangle Grid.RowSpan="2" Fill="{DynamicResource GlowViolet}" IsHitTestVisible="False"/>
+    <Rectangle Grid.RowSpan="2" Fill="{DynamicResource GlowTeal}" IsHitTestVisible="False"/>
+    <DockPanel MaxWidth="1160" Margin="32,18,32,18">
+      <Border DockPanel.Dock="Right" CornerRadius="16" Padding="5" VerticalAlignment="Center"
+              Background="{DynamicResource NavBar}" BorderThickness="1" BorderBrush="{DynamicResource TileEdge}">
+        <StackPanel Orientation="Horizontal">
+          <RadioButton x:Name="DashboardTab" Style="{StaticResource Tab}" Content="Dashboard" Tag="{StaticResource IconDashboard}" IsChecked="True" Checked="OnTab"/>
+          <RadioButton x:Name="SettingsTab" Style="{StaticResource Tab}" Content="Settings" Tag="{StaticResource IconSettings}" Margin="4,0,0,0" Checked="OnTab"/>
         </StackPanel>
-        <TextBlock Text="EyeRest" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
-      </DockPanel>
-    </Border>
+      </Border>
+      <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+        <TextBlock Text="EYEREST" FontSize="12" Foreground="{DynamicResource Muted}"/>
+        <TextBlock Text="Look up, stand up, rest" FontSize="24" FontWeight="SemiBold" TextWrapping="Wrap"
+                   AutomationProperties.HeadingLevel="Level1"/>
+      </StackPanel>
+    </DockPanel>
     <ui:DashboardView x:Name="Dashboard" Grid.Row="1"/>
     <ui:SettingsView x:Name="SettingsPage" Grid.Row="1" Visibility="Collapsed"/>
   </Grid>

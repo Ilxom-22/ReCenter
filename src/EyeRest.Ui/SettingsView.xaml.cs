@@ -15,6 +15,7 @@ public partial class SettingsView : UserControl
     public SettingsView()
     {
         InitializeComponent();
+        SizeChanged += (_, e) => Switches.Columns = e.NewSize.Width >= 1000 ? 3 : 1;
         Eye.Configure("Eye break", "Look at something 20 ft (6 m) away.",
             new Field([20, 30, 45, 60], "min", 60, Minutes(1, 120)), new Field([20, 30, 50, 60], "s", 1, "10 to 300"));
         Move.Configure("Move break", "Stand, stretch or walk.",

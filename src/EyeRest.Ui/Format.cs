@@ -12,6 +12,13 @@ internal static class Format
         _ => "Long",
     };
 
+    public static string Guidance(BreakType type) => type switch
+    {
+        BreakType.Eye => "Look at something 20 ft (6 m) away.",
+        BreakType.Move => "Stand, stretch or walk.",
+        _ => "Leave the computer.",
+    };
+
     public static string Paused(PauseState pause)
     {
         if (pause.Until is not { } until) return "until resumed";

@@ -32,7 +32,7 @@ try {
     $dir = New-Data 'exp' (Settings) (State 100 100 100 @{ eye = @{ until = (Now-Iso 9) }; move = @{ until = (Now-Iso 9) }; long = @{ until = (Now-Iso 9) } }) $null
     $p = Start-App $dir; $h = Main-Win $p; Start-Sleep 2; $u = Ui $h
     $a = Texts $u; Start-Sleep 10; $b = Texts $u
-    Check 'pause ends at its end time' (($a -contains 'Breaks are paused') -and -not ($b -contains 'Breaks are paused') -and [bool]($b -match '^Next: eye')) "before: $(($a -match 'aused|^Next') -join '/'); after: $(($b -match 'aused|^Next') -join '/')"
+    Check 'pause ends at its end time' (($a -contains 'Breaks are paused') -and -not ($b -contains 'Breaks are paused') -and [bool]($b -match '^Eye break in$')) "before: $(($a -match 'aused|^Next| break in$') -join '/'); after: $(($b -match 'aused|^Next| break in$') -join '/')"
     Stop-App $p
 
     # midnight reached by accelerated clock: rest-of-today pause must end
@@ -53,6 +53,6 @@ try {
     $dir = New-Data 't3' (Settings) (State 1150 3500 0) $null
     $p = Start-App $dir; $h = Main-Win $p; Start-Sleep 1; $u = Ui $h
     $a = Texts $u
-    Check 'T3 eye due in 50 s, move in 100 s -> next is move' ([bool]($a -match '^Next: move')) (($a -match '^Next|^\d+:\d\d') -join ',')
+    Check 'T3 eye due in 50 s, move in 100 s -> next is move' ([bool]($a -match '^Move break in$')) (($a -match '^Next| break in$|^\d+:\d\d') -join ',')
     Stop-App $p
 } finally { Stop-Test }

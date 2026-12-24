@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using EyeRest.Contracts;
@@ -9,13 +8,15 @@ namespace EyeRest.Ui;
 public partial class MainWindow : Window
 {
     private readonly IAppController _controller;
-    private bool? _forceDark;
+    private bool _forceHighContrast;
 
     public MainWindow(IAppController controller)
     {
         _controller = controller;
         InitializeComponent();
-        Height = Math.Max(MinHeight, Math.Min(Height, SystemParameters.WorkArea.Height));
+        var area = SystemParameters.WorkArea;
+        Width = Math.Max(MinWidth, Math.Min(Width, area.Width));
+        Height = Math.Max(MinHeight, Math.Min(Height, area.Height));
         ApplyTheme();
         Dashboard.Attach(controller);
         SettingsPage.Attach(controller);
@@ -27,13 +28,13 @@ public partial class MainWindow : Window
     /// <summary>Set by the app when it really wants the window closed; otherwise closing only hides it.</summary>
     public bool AllowClose { get; set; }
 
-    /// <summary>null follows Windows.</summary>
-    public bool? ForceDarkTheme
+    /// <summary>For the demo tool: shows the high-contrast colours without changing Windows.</summary>
+    public bool ForceHighContrast
     {
-        get => _forceDark;
+        get => _forceHighContrast;
         set
         {
-            _forceDark = value;
+            _forceHighContrast = value;
             ApplyTheme();
         }
     }
@@ -65,13 +66,13 @@ public partial class MainWindow : Window
 
     private IntPtr OnMessage(IntPtr window, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        const int settingChange = 0x001A, sysColorChange = 0x0015;
-        if (message == sysColorChange || (message == settingChange && Marshal.PtrToStringAuto(lParam) == "ImmersiveColorSet"))
+        const int settingChange = 0x001A, sysColorChange = 0x0015, highContrast = 0x0043;
+        if (message == sysColorChange || (message == settingChange && wParam == highContrast))
             Dispatcher.BeginInvoke(ApplyTheme);
         return IntPtr.Zero;
     }
 
-    private void ApplyTheme() => Theme.Apply(this, _forceDark ?? Theme.SystemIsDark());
+    private void ApplyTheme() => Theme.Apply(this, _forceHighContrast || SystemParameters.HighContrast);
 
     private void OnTab(object sender, RoutedEventArgs e)
     {

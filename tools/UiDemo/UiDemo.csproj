@@ -2,5 +2,6 @@
   <PropertyGroup><TargetFramework>net10.0-windows</TargetFramework><UseWPF>true</UseWPF><OutputType>WinExe</OutputType></PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\EyeRest.Ui\EyeRest.Ui.csproj" />
+    <ProjectReference Include="..\..\src\EyeRest.Platform\EyeRest.Platform.csproj" />
   </ItemGroup>
 </Project>

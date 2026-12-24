@@ -3,4 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\EyeRest.Contracts\EyeRest.Contracts.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Page Include="..\Shared\Palette.xaml" Link="Palette.xaml" />
+  </ItemGroup>
 </Project>

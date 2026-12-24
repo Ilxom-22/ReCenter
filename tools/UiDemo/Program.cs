@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -11,8 +12,9 @@ using EyeRest.Ui;
 namespace UiDemo;
 
 /// <summary>
-/// UiDemo [--state normal|empty|paused|partpaused|snoozed|attention|disabled|settings] [--theme light|dark]
-/// [--shot out.png] [--size 760x680] [--scale 1.5] [--scroll end] [--press "Pause breaks"] [--check]
+/// UiDemo [--state normal|empty|paused|partpaused|snoozed|attention|disabled|settings] [--high-contrast]
+/// [--shot out.png] [--size 1164x701] [--scale 1.5] [--scroll end] [--press "Pause breaks"] [--check]
+/// UiDemo --break eye|move|long [--elapsed 0.6] [--monitor second] --shot out.png [--size 1920x1080]
 /// </summary>
 internal static class Program
 {
@@ -27,11 +29,15 @@ internal static class Program
 
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         if (args.Contains("--check")) return Checks.Run();
+        if (Option("--break") is { } kind)
+            return BreakShot.Save(Enum.Parse<EyeRest.Contracts.BreakType>(kind, ignoreCase: true),
+                double.Parse(Option("--elapsed") ?? "0.3", System.Globalization.CultureInfo.InvariantCulture),
+                Option("--monitor") != "second", Option("--size") ?? "1920x1080", Option("--shot")!);
 
         var state = Option("--state") ?? "normal";
         var controller = new FakeController(state);
         var window = new MainWindow(controller);
-        if (Option("--theme") is { } theme) window.ForceDarkTheme = theme == "dark";
+        window.ForceHighContrast = args.Contains("--high-contrast");
         if (state == "settings") window.ShowSettings();
 
         if (Option("--shot") is not { } path)
@@ -46,7 +52,7 @@ internal static class Program
         }
 
         // The content is rendered, so the size is that of the client area.
-        var size = (Option("--size") ?? "744x681").Split('x').Select(int.Parse).ToArray();
+        var size = (Option("--size") ?? "1164x701").Split('x').Select(int.Parse).ToArray();
         window.Width = size[0] + 16;
         window.Height = size[1] + 39;
         window.WindowStartupLocation = WindowStartupLocation.Manual;
@@ -62,17 +68,40 @@ internal static class Program
                 viewer.ScrollToEnd();
         Pump();
 
-        var root = (FrameworkElement)window.Content;
+        var root = size[1] > 720 ? Detach(window, size[0], size[1]) : (FrameworkElement)window.Content;
+        Pump();
         var scale = double.Parse(Option("--scale") ?? "1", System.Globalization.CultureInfo.InvariantCulture);
         var bitmap = new RenderTargetBitmap((int)Math.Round(root.ActualWidth * scale), (int)Math.Round(root.ActualHeight * scale),
             96 * scale, 96 * scale, PixelFormats.Pbgra32);
         bitmap.Render(root);
-        var encoder = new PngBitmapEncoder { Frames = { BitmapFrame.Create(bitmap) } };
-        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
-        using (var file = File.Create(path)) encoder.Save(file);
+        Write(bitmap, path);
         window.AllowClose = true;
         window.Close();
         return 0;
+    }
+
+    // Windows limits a window to about the screen size, so taller shots lay the content out on its own.
+    private static FrameworkElement Detach(Window window, int width, int height)
+    {
+        var content = (UIElement)window.Content;
+        window.Content = null;
+        var host = new Border { Child = content, Background = window.Background, Resources = window.Resources, UseLayoutRounding = true };
+        TextElement.SetForeground(host, window.Foreground);
+        TextElement.SetFontFamily(host, window.FontFamily);
+        TextElement.SetFontSize(host, window.FontSize);
+        TextOptions.SetTextFormattingMode(host, TextOptions.GetTextFormattingMode(window));
+        host.Measure(new Size(width, height));
+        host.Arrange(new Rect(0, 0, width, height));
+        host.UpdateLayout();
+        return host;
+    }
+
+    internal static void Write(BitmapSource bitmap, string path)
+    {
+        var encoder = new PngBitmapEncoder { Frames = { BitmapFrame.Create(bitmap) } };
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+        using var file = File.Create(path);
+        encoder.Save(file);
     }
 
     internal static void Pump() => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);

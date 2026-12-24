@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Shapes;
 using EyeRest.Contracts;
 
 namespace EyeRest.Ui;
@@ -11,7 +12,21 @@ public partial class DashboardView : UserControl
 {
     private static readonly BreakType[] Types = [BreakType.Eye, BreakType.Move, BreakType.Long];
 
-    private readonly (TextBlock Name, TextBlock Value)[] _columns;
+    private const double WideFrom = 920;
+
+    // In the order they are read out. Places are on a 12-column grid.
+    private static readonly string[] StatLabels =
+        ["Screen time", "Breaks taken", "Longest unbroken screen time", "Screen time since standing", "Eye breaks", "Move breaks", "Long breaks", "Skipped", "Snoozed"];
+    private static readonly (int Row, int Column, int Span)[] WideTiles =
+        [(0, 0, 6), (0, 6, 6), (1, 0, 6), (1, 6, 6), (2, 0, 4), (2, 4, 4), (2, 8, 4), (3, 0, 6), (3, 6, 6)];
+    private static readonly (int Row, int Column, int Span)[] NarrowTiles =
+        [(0, 0, 3), (0, 3, 3), (0, 6, 3), (0, 9, 3), (1, 0, 2), (1, 2, 2), (1, 4, 2), (1, 6, 3), (1, 9, 3)];
+
+    private readonly TextBlock[] _columns;
+    private bool? _wide;
+    private string? _icon;
+    private BreakType? _primary;
+    private bool _primaryShown;
     private readonly (DockPanel Row, TextBlock Text, Button Resume)[] _paused;
     private readonly TextBlock[] _attention = new TextBlock[3];
     private readonly Dictionary<string, TextBlock> _today = new();
@@ -26,12 +41,32 @@ public partial class DashboardView : UserControl
         _paused = Enumerable.Range(0, 4).Select(i => AddPausedRow(i == 0 ? null : Types[i - 1])).ToArray();
         for (var i = 0; i < _attention.Length; i++)
             AttentionList.Children.Add(_attention[i] = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 2) });
-        foreach (var label in new[] { "Screen time", "Breaks taken", "Longest unbroken screen time", "Eye breaks", "Move breaks", "Long breaks", "Screen time since standing", "Skipped", "Snoozed" })
-            AddStat(label);
+        for (var i = 0; i < 12; i++) TodayGrid.ColumnDefinitions.Add(new ColumnDefinition());
+        for (var i = 0; i < 4; i++) TodayGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        foreach (var label in StatLabels) AddStat(label);
         for (var i = 0; i < _days.Length; i++) Chart.Children.Add(_days[i] = new DayBar());
-        GoalLine.Margin = new Thickness(0, DayBar.GoalTop, 0, 0);
-        GoalLabel.Margin = new Thickness(0, DayBar.GoalTop - 8, 0, 0);
         BuildPauseChoices();
+        Arrange(wide: true);
+        SizeChanged += (_, e) => Arrange(e.NewSize.Width >= WideFrom);
+    }
+
+    private void Arrange(bool wide)
+    {
+        if (_wide == wide) return;
+        _wide = wide;
+        SideColumn.Width = wide ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+        Grid.SetColumn(TodayCard, wide ? 1 : 0);
+        Grid.SetRow(TodayCard, wide ? 0 : 1);
+        TodayCard.Margin = new Thickness(wide ? 20 : 0, 0, 0, 20);
+
+        var places = wide ? WideTiles : NarrowTiles;
+        for (var i = 0; i < places.Length; i++)
+        {
+            var tile = TodayGrid.Children[i];
+            Grid.SetRow(tile, places[i].Row);
+            Grid.SetColumn(tile, places[i].Column);
+            Grid.SetColumnSpan(tile, places[i].Span);
+        }
     }
 
     internal void Attach(IAppController controller)
@@ -55,19 +90,23 @@ public partial class DashboardView : UserControl
     {
         var enabled = s.Types.Where(t => t.Enabled).ToList();
         string label, time, note = "";
+        BreakType? about = null;
         if (s.Current is { } current)
         {
+            about = current.Type;
             label = $"{Format.Name(current.Type)} break in progress";
             time = TimeText.Countdown(current.Remaining);
         }
         else if (s.SnoozedType is { } snoozed && s.SnoozeRemaining is { } remaining)
         {
+            about = snoozed;
             label = $"{Format.Name(snoozed)} break snoozed, back in";
             time = TimeText.Countdown(remaining);
         }
         else if (s is { NextType: { } next, NextIn: { } nextIn })
         {
-            label = $"Next: {Format.Name(next).ToLowerInvariant()} break in";
+            about = next;
+            label = $"{Format.Name(next)} break in";
             time = TimeText.Countdown(nextIn);
         }
         else if (enabled.Count == 0)
@@ -90,6 +129,8 @@ public partial class DashboardView : UserControl
 
         HeroLabel.Text = label;
         HeroTime.Text = time;
+        if (about is { } type) note = Format.Guidance(type);
+        ShowType(about, enabled.Count > 0 && enabled.All(t => t.Pause is not null));
         HeroNote.Text = note;
         HeroNote.Visibility = Show(note.Length > 0);
 
@@ -100,7 +141,29 @@ public partial class DashboardView : UserControl
                 : status.Pause is not null ? "Paused"
                 : status.Remaining is { } left ? (left > TimeSpan.Zero ? TimeText.Countdown(left) : "Due")
                 : "--:--";
-            _columns[i].Value.Text = value;
+            _columns[i].Text = value;
+        }
+    }
+
+    // The icon and the violet button follow the break that is coming.
+    private void ShowType(BreakType? type, bool paused)
+    {
+        var icon = paused ? "IconPause" : type switch
+        {
+            BreakType.Move => "IconMove",
+            BreakType.Long => "IconLong",
+            _ => "IconEye",
+        };
+        if (_icon != icon) HeroIcon.SetResourceReference(Path.DataProperty, _icon = icon);
+
+        if (_primaryShown && _primary == type) return;
+        _primary = type;
+        _primaryShown = true;
+        Button[] buttons = [StartEye, StartMove, StartLong];
+        for (var i = 0; i < buttons.Length; i++)
+        {
+            if (type == Types[i]) buttons[i].SetResourceReference(StyleProperty, "Primary");
+            else buttons[i].ClearValue(StyleProperty);
         }
     }
 
@@ -165,7 +228,7 @@ public partial class DashboardView : UserControl
         var streak = stats.StreakDays == 1 ? "1 day" : $"{stats.StreakDays} days";
         Summary.Text = stats.Last7Days.All(d => d.ScreenTime == TimeSpan.Zero && d.TakenPercent is null)
             ? "No history for the last 7 days yet."
-            : $"Average screen time {TimeText.Duration(stats.AverageDailyScreenTime)} a day.   Streak at 70% or more: {streak}.";
+            : $"Average screen time {TimeText.Duration(stats.AverageDailyScreenTime)} a day  ·  Streak at 70% or more: {streak}";
     }
 
     private void SetType(string key, TypeCounts counts)
@@ -185,18 +248,16 @@ public partial class DashboardView : UserControl
 
     private static Visibility Show(bool show) => show ? Visibility.Visible : Visibility.Collapsed;
 
-    private (TextBlock, TextBlock) AddColumn()
+    private TextBlock AddColumn()
     {
-        var name = new TextBlock { HorizontalAlignment = HorizontalAlignment.Center, FontSize = 12 };
+        var name = new TextBlock { Text = Format.Name(Types[TypeColumns.Children.Count]), FontSize = 13 };
         name.SetResourceReference(StyleProperty, "Caption");
-        name.Text = Format.Name(Types[TypeColumns.Children.Count]);
-        var value = new TextBlock { HorizontalAlignment = HorizontalAlignment.Center, FontSize = 20 };
+        var value = new TextBlock { FontSize = 26, FontWeight = FontWeights.SemiBold };
         System.Windows.Documents.Typography.SetNumeralAlignment(value, FontNumeralAlignment.Tabular);
-        var panel = new StackPanel { Children = { name, value } };
-        var cell = new Border { Child = panel, BorderThickness = new Thickness(TypeColumns.Children.Count == 0 ? 0 : 1, 0, 0, 0) };
-        cell.SetResourceReference(Border.BorderBrushProperty, "Line");
-        TypeColumns.Children.Add(cell);
-        return (name, value);
+        var tile = new Border { Child = new StackPanel { Children = { name, value } }, Margin = new Thickness(6, 0, 6, 0) };
+        tile.SetResourceReference(StyleProperty, "Tile");
+        TypeColumns.Children.Add(tile);
+        return value;
     }
 
     private (DockPanel, TextBlock, Button) AddPausedRow(BreakType? type)
@@ -206,21 +267,27 @@ public partial class DashboardView : UserControl
         resume.Click += (_, _) => _controller.Resume(type);
         DockPanel.SetDock(resume, Dock.Right);
         var text = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
-        var row = new DockPanel { Margin = new Thickness(0, 10, 0, 0), Visibility = Visibility.Collapsed, Children = { resume, text } };
+        var row = new DockPanel { Margin = new Thickness(0, 14, 0, 0), Visibility = Visibility.Collapsed, Children = { resume, text } };
         PausedRows.Children.Add(row);
         return (row, text, resume);
     }
 
     private void AddStat(string label)
     {
-        var caption = new TextBlock { Text = label, FontSize = 12 };
+        var caption = new TextBlock { Text = label, FontSize = 12.5 };
         caption.SetResourceReference(StyleProperty, "Caption");
-        var value = new TextBlock { FontSize = 20, TextTrimming = TextTrimming.CharacterEllipsis };
+        var value = new TextBlock { FontSize = 19, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
         AutomationProperties.SetName(value, label);
         // A screen reader reads the name in place of the text, so the value goes in the item status.
         var descriptor = System.ComponentModel.DependencyPropertyDescriptor.FromProperty(TextBlock.TextProperty, typeof(TextBlock));
         descriptor.AddValueChanged(value, (_, _) => AutomationProperties.SetName(value, $"{label}: {value.Text}"));
-        TodayGrid.Children.Add(new StackPanel { Margin = new Thickness(0, 0, 12, 12), Background = System.Windows.Media.Brushes.Transparent, Children = { caption, value } });
+        var content = new StackPanel { Background = System.Windows.Media.Brushes.Transparent, Children = { caption, value } };
+        var tile = new Border { Child = content, Margin = new Thickness(4, 0, 4, 8) };
+        tile.SetResourceReference(StyleProperty, "Tile");
+        tile.Padding = new Thickness(11, 8, 11, 8);
+        // The three type tiles are the narrowest; "None yet" has to fit.
+        if (label.EndsWith(" breaks", StringComparison.Ordinal)) value.FontSize = 17;
+        TodayGrid.Children.Add(tile);
         _today[label] = value;
     }
 
@@ -244,7 +311,7 @@ public partial class DashboardView : UserControl
             ("Until resumed", "until resumed", PauseKind.UntilResumed),
         })
         {
-            var button = new Button { Content = text, Margin = new Thickness(0, 0, 6, 6) };
+            var button = new Button { Content = text, FontWeight = FontWeights.Normal, MinHeight = 34, Padding = new Thickness(13, 4, 13, 4), Margin = new Thickness(0, 0, 8, 8) };
             AutomationProperties.SetName(button, $"Pause {spoken}");
             button.Click += (_, _) =>
             {

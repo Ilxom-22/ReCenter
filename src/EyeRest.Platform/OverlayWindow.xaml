@@ -4,66 +4,78 @@
         Title="EyeRest break" AutomationProperties.Name="EyeRest break screen"
         WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True" ShowActivated="False"
         WindowStartupLocation="Manual" Focusable="True" FocusVisualStyle="{x:Null}"
-        Background="#101618" Foreground="#F2F5F5" FontFamily="Segoe UI" UseLayoutRounding="True">
+        Background="#0D1128" Foreground="#F4F5FF" FontFamily="Segoe UI Variable Text, Segoe UI" UseLayoutRounding="True">
     <Window.Resources>
-        <!-- Explicit styles keep the app theme from changing this screen. -->
-        <Style TargetType="TextBlock" />
-        <Style x:Key="OverlayButton" TargetType="Button">
-            <Setter Property="Foreground" Value="#F2F5F5" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="#4FB3A5" />
-            <Setter Property="FontSize" Value="18" />
-            <Setter Property="MinWidth" Value="180" />
-            <Setter Property="Padding" Value="24,12" />
-            <Setter Property="Margin" Value="10,0" />
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Ring" BorderThickness="2" BorderBrush="Transparent" CornerRadius="10" Padding="2">
-                            <Border x:Name="Face" Background="{TemplateBinding Background}" BorderThickness="1"
-                                    BorderBrush="{TemplateBinding BorderBrush}" CornerRadius="7"
-                                    Padding="{TemplateBinding Padding}">
-                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+        <!-- Own dictionary and StaticResource only, so nothing in the app can change this screen. -->
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/EyeRest.Platform;component/Palette.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <Style TargetType="TextBlock" />
+            <Style x:Key="OverlayButton" TargetType="Button">
+                <Setter Property="Foreground" Value="{StaticResource Text}" />
+                <Setter Property="Background" Value="{StaticResource Secondary}" />
+                <Setter Property="BorderBrush" Value="{StaticResource SecondaryEdge}" />
+                <Setter Property="FontSize" Value="18" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="MinWidth" Value="200" />
+                <Setter Property="Padding" Value="26,14" />
+                <Setter Property="Margin" Value="7,0" />
+                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Ring" BorderThickness="2" BorderBrush="Transparent" CornerRadius="17" Padding="2">
+                                <Border x:Name="Face" Background="{TemplateBinding Background}" BorderThickness="1"
+                                        BorderBrush="{TemplateBinding BorderBrush}" CornerRadius="14"
+                                        Padding="{TemplateBinding Padding}">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
                             </Border>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Face" Property="Background" Value="#24484A" />
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Ring" Property="BorderBrush" Value="#FFFFFF" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Face" Property="BorderBrush" Value="{StaticResource Text}" />
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="Ring" Property="BorderBrush" Value="#FFFFFF" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </ResourceDictionary>
     </Window.Resources>
-    <Viewbox Stretch="Uniform" StretchDirection="DownOnly">
-        <StackPanel Margin="48" HorizontalAlignment="Center" VerticalAlignment="Center">
-            <TextBlock x:Name="Heading" FontSize="34" FontWeight="SemiBold" HorizontalAlignment="Center"
-                       Foreground="#4FB3A5" />
-            <TextBlock x:Name="Guidance" FontSize="20" HorizontalAlignment="Center" Margin="0,12,0,0"
-                       Foreground="#C3CFCF" />
-            <TextBlock x:Name="Countdown" FontSize="160" FontWeight="Light" HorizontalAlignment="Center"
-                       Margin="0,16" Typography.NumeralAlignment="Tabular" />
-            <ProgressBar x:Name="Progress" Width="480" Height="4" Minimum="0" Maximum="1"
-                         AutomationProperties.Name="Break progress">
-                <ProgressBar.Template>
-                    <ControlTemplate TargetType="ProgressBar">
-                        <Grid x:Name="PART_Track" Background="#2A373A">
-                            <Rectangle x:Name="PART_Indicator" Fill="#4FB3A5" HorizontalAlignment="Left" />
-                        </Grid>
-                    </ControlTemplate>
-                </ProgressBar.Template>
-            </ProgressBar>
-            <StackPanel x:Name="Buttons" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,48,0,0">
-                <Button x:Name="SnoozeButton" Style="{StaticResource OverlayButton}" Content="Snooze 5 min"
-                        AutomationProperties.Name="Snooze 5 min" />
-                <Button x:Name="SkipButton" Style="{StaticResource OverlayButton}" Content="Skip"
-                        AutomationProperties.Name="Skip" />
+    <Grid>
+        <Rectangle Fill="{StaticResource PageBase}" />
+        <Rectangle Fill="{StaticResource GlowViolet}" />
+        <Rectangle Fill="{StaticResource GlowTeal}" />
+        <Viewbox Stretch="Uniform" StretchDirection="DownOnly">
+            <StackPanel Margin="48" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock x:Name="Heading" FontSize="34" FontWeight="SemiBold" HorizontalAlignment="Center"
+                           Foreground="{StaticResource AccentText}" />
+                <TextBlock x:Name="Guidance" FontSize="20" HorizontalAlignment="Center" Margin="0,12,0,0"
+                           Foreground="{StaticResource Muted}" />
+                <TextBlock x:Name="Countdown" FontSize="220" FontWeight="Bold" HorizontalAlignment="Center"
+                           FontFamily="Segoe UI Variable Display, Segoe UI" Margin="0,4,0,12" Typography.NumeralAlignment="Tabular" />
+                <ProgressBar x:Name="Progress" Width="560" Height="12" Minimum="0" Maximum="1"
+                             AutomationProperties.Name="Break progress">
+                    <ProgressBar.Template>
+                        <ControlTemplate TargetType="ProgressBar">
+                            <Grid>
+                                <Border x:Name="PART_Track" Background="{StaticResource Track}" CornerRadius="6" />
+                                <Border x:Name="PART_Indicator" Background="{StaticResource AccentFill}" CornerRadius="6" HorizontalAlignment="Left" />
+                            </Grid>
+                        </ControlTemplate>
+                    </ProgressBar.Template>
+                </ProgressBar>
+                <StackPanel x:Name="Buttons" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,48,0,0">
+                    <Button x:Name="SnoozeButton" Style="{StaticResource OverlayButton}" Content="Snooze 5 min"
+                            AutomationProperties.Name="Snooze 5 min" />
+                    <Button x:Name="SkipButton" Style="{StaticResource OverlayButton}" Content="Skip"
+                            AutomationProperties.Name="Skip" />
+                </StackPanel>
             </StackPanel>
-        </StackPanel>
-    </Viewbox>
+        </Viewbox>
+    </Grid>
 </Window>

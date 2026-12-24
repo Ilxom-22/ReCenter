@@ -9,6 +9,13 @@ if (-not (Test-Path $dotnet)) { $dotnet = 'dotnet' }
     -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
     -p:DebugType=none -p:SatelliteResourceLanguages=en --artifacts-path "$PSScriptRoot\.artifacts\pub" -v q
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
+$new = "$PSScriptRoot\.artifacts\pub\publish\EyeRest.App\release_win-x64\EyeRest.exe"
+$target = "$PSScriptRoot\dist\EyeRest.exe"
+if (Get-Process EyeRest -ErrorAction SilentlyContinue | Where-Object Path -eq $target) {
+    "Built. dist\EyeRest.exe is running, so it was not replaced. Run update.ps1 to switch to the new version."
+    Get-Item $new | Select-Object FullName, Length
+    exit 0
+}
 New-Item -ItemType Directory -Force "$PSScriptRoot\dist" | Out-Null
-Copy-Item "$PSScriptRoot\.artifacts\pub\publish\EyeRest.App\release_win-x64\EyeRest.exe" "$PSScriptRoot\dist\EyeRest.exe" -Force
-Get-Item "$PSScriptRoot\dist\EyeRest.exe" | Select-Object FullName, Length
+Copy-Item $new $target -Force
+Get-Item $target | Select-Object FullName, Length

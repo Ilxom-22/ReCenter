@@ -7,41 +7,53 @@
       <RowDefinition Height="Auto"/>
     </Grid.RowDefinitions>
     <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Settings">
-      <StackPanel MaxWidth="704" Margin="28,16,28,24">
+      <StackPanel MaxWidth="1224" Margin="32,4,32,0">
         <ui:TypeEditor x:Name="Eye"/>
-        <Border Style="{DynamicResource Separator}"/>
         <ui:TypeEditor x:Name="Move"/>
-        <Border Style="{DynamicResource Separator}"/>
         <ui:TypeEditor x:Name="Long"/>
-        <Border Style="{DynamicResource Separator}"/>
 
-        <TextBlock Text="General" Style="{DynamicResource Heading}"/>
-        <CheckBox x:Name="Autostart" Style="{DynamicResource Switch}" Content="Start with Windows"/>
-        <CheckBox x:Name="Lock" Style="{DynamicResource Switch}" Content="Screen lock counts as a break" Margin="0,6,0,0"/>
-        <CheckBox x:Name="Chime" Style="{DynamicResource Switch}" Content="Play a chime when a break ends" Margin="0,6,0,0"/>
-        <Border Style="{DynamicResource Separator}"/>
+        <Border Style="{DynamicResource Card}">
+          <StackPanel>
+            <TextBlock Text="GENERAL" AutomationProperties.Name="General" Style="{DynamicResource CardLabel}"/>
+            <UniformGrid x:Name="Switches" Columns="3" Margin="-6,0,-6,-12">
+              <Border Style="{DynamicResource Tile}" Margin="6,0,6,12" Padding="16,12">
+                <CheckBox x:Name="Autostart" Style="{DynamicResource Switch}" Content="Start with Windows"/>
+              </Border>
+              <Border Style="{DynamicResource Tile}" Margin="6,0,6,12" Padding="16,12">
+                <CheckBox x:Name="Lock" Style="{DynamicResource Switch}" Content="Screen lock counts as a break"/>
+              </Border>
+              <Border Style="{DynamicResource Tile}" Margin="6,0,6,12" Padding="16,12">
+                <CheckBox x:Name="Chime" Style="{DynamicResource Switch}" Content="Play a chime when a break ends"/>
+              </Border>
+            </UniformGrid>
+          </StackPanel>
+        </Border>
 
-        <TextBlock Text="Data" Style="{DynamicResource Heading}"/>
-        <WrapPanel>
-          <Button Content="Reset to defaults" Click="OnDefaults"/>
-          <Button x:Name="DeleteButton" Content="Delete all history..." Click="OnDelete"/>
-        </WrapPanel>
-        <StackPanel x:Name="ConfirmDelete" Visibility="Collapsed" Margin="0,12,0,0">
-          <TextBlock Text="Delete all history? This cannot be undone." TextWrapping="Wrap" Margin="0,0,0,8" AutomationProperties.LiveSetting="Assertive"/>
-          <WrapPanel>
-            <Button x:Name="KeepButton" Content="Keep history" Click="OnKeep"/>
-            <Button x:Name="ConfirmButton" Content="Delete permanently" Foreground="{DynamicResource Error}" Click="OnConfirmDelete"/>
-          </WrapPanel>
-        </StackPanel>
-        <TextBlock x:Name="DataNote" Style="{DynamicResource Caption}" Margin="0,8,0,0" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite"/>
+        <Border Style="{DynamicResource Card}">
+          <StackPanel>
+            <TextBlock Text="DATA" AutomationProperties.Name="Data" Style="{DynamicResource CardLabel}"/>
+            <WrapPanel>
+              <Button Content="Reset to defaults" Click="OnDefaults"/>
+              <Button x:Name="DeleteButton" Content="Delete all history..." Click="OnDelete"/>
+            </WrapPanel>
+            <StackPanel x:Name="ConfirmDelete" Visibility="Collapsed" Margin="0,16,0,0">
+              <TextBlock Text="Delete all history? This cannot be undone." TextWrapping="Wrap" Margin="0,0,0,10" AutomationProperties.LiveSetting="Assertive"/>
+              <WrapPanel>
+                <Button x:Name="KeepButton" Content="Keep history" Click="OnKeep"/>
+                <Button x:Name="ConfirmButton" Content="Delete permanently" Foreground="{DynamicResource Error}" Click="OnConfirmDelete"/>
+              </WrapPanel>
+            </StackPanel>
+            <TextBlock x:Name="DataNote" Style="{DynamicResource Caption}" Margin="0,10,0,0" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite"/>
+          </StackPanel>
+        </Border>
       </StackPanel>
     </ScrollViewer>
 
-    <Border Grid.Row="1" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Line}">
-      <DockPanel MaxWidth="704" Margin="28,12">
+    <Border Grid.Row="1" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Line}" Background="{DynamicResource TileBg}">
+      <DockPanel MaxWidth="1224" Margin="32,12">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
-          <Button x:Name="CancelButton" Content="Cancel" MinWidth="86" Click="OnCancel"/>
-          <Button x:Name="SaveButton" Content="Save" MinWidth="86" Margin="0" Style="{DynamicResource Primary}" Click="OnSave"/>
+          <Button x:Name="CancelButton" Content="Cancel" MinWidth="100" Click="OnCancel"/>
+          <Button x:Name="SaveButton" Content="Save" MinWidth="100" Margin="0" Style="{DynamicResource Primary}" Click="OnSave"/>
         </StackPanel>
         <ScrollViewer MaxHeight="76" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,0,12,0" VerticalAlignment="Center">
           <TextBlock x:Name="Status" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive"/>

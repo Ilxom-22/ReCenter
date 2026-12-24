@@ -75,14 +75,14 @@ These rules are the heart of the product. The engine must follow them exactly.
 
 ## 3. Screens
 
-Visual style: one window, generous whitespace, one accent colour, system font, follows Windows light/dark mode. No decorative animation.
+Visual style: always dark, one window, system font, one violet accent. The page is a dark diagonal gradient with a violet glow at the top left and a teal glow at the lower right; content sits on rounded, faintly bordered cards with inner tiles. Windows light mode is not followed; Windows high contrast replaces all colours with the system ones. Text meets WCAG AA contrast, keyboard focus is always visible, and there is no blur, shadow, window transparency or animation. The title bar is dark. The window opens at about 1180 x 740 (never larger than the work area) and stacks its cards when narrow. The palette lives in `src/Shared/Palette.xaml`, compiled into both the window and the break screen.
 
 **Time values.** Everywhere a length of time is shown, one hour or more is written as `h:mm h` (`1:00 h`, `2:11 h`, `10:05 h`), with the seconds cut off, not rounded. Under an hour, countdowns are `m:ss` (plain seconds on the break screen under a minute) and durations are `42 min` or `45 s`. Times of day (`until 14:30`) are not lengths of time. Screen-reader names may say it in words ("2 hours 11 minutes"). Boxes for values in minutes show `h:mm` from 60 minutes and accept minutes or `h:mm`. This rule also applies to the planned Android version.
 
 ### 3.1 Break screen
 
 - Covers every monitor, including the taskbar, above other windows. Handles mixed scaling and monitors added or removed mid-break.
-- Shows the break name, one line of guidance, a large countdown, a thin progress bar, and **Snooze 5 min** and **Skip** buttons. Other monitors show the plain background and countdown.
+- Shows the break name, one line of guidance, a very large countdown, a violet progress bar, and **Snooze 5 min** and **Skip** buttons on the same dark gradient as the window. Other monitors show the background and countdown.
 - Once 50% has passed, the Skip caption becomes "Skip (counts as partial)", so the rule is visible.
 - Blocks the mouse and keyboard from reaching other apps, including Win, Alt+Tab, Alt+F4, Alt+Esc and Ctrl+Esc.
 - Ignores the keyboard for the first second and gives no button initial focus, so someone mid-sentence cannot skip by accident. After that, Tab and Enter work.
@@ -93,7 +93,9 @@ Visual style: one window, generous whitespace, one accent colour, system font, f
 
 ### 3.2 Dashboard
 
-1. **Next break**: large countdown and type, with smaller countdowns for the other two. Shows paused or snoozed state instead when relevant.
+Layout: a header with the title and a Dashboard / Settings pill group; a large next-break card with Today beside it; then the three break types, Needs attention and Last 7 days as full-width cards.
+
+1. **Next break**: large countdown and type with one line of guidance; a separate card shows the countdown, Off or Paused for each of the three types. Shows paused or snoozed state instead when relevant.
 2. **Start now**: Eye, Move, Long.
 3. **Pause** menu (T9), or **Resume** when paused.
 4. **Needs attention**: at most three short messages, hidden when there are none:
@@ -102,13 +104,13 @@ Visual style: one window, generous whitespace, one accent colour, system font, f
    - Fewer than half of today's breaks taken (after at least 4)
    - 3 or more snoozes in the last 2 hours
 5. **Today**: screen time; breaks taken (full + partial) out of breaks offered; per-type counts; skipped; snoozed; longest stretch without a break; time since last standing up.
-6. **Last 7 days**: a small bar chart of percentage taken per day, average daily screen time, and current streak of days at 70% or more. Days with no data are shown as empty, not 0%, and do not break the streak.
+6. **Last 7 days**: a bar per day of percentage taken (a track with a dashed 70% line), with average daily screen time, percentage taken over the seven days, and current streak of days at 70% or more. Days with no data are shown as empty, not 0%, and do not break the streak.
 
 *Percentage taken* = (full + partial) / (full + partial + skipped). Sleep-derived and manual breaks count as taken. Wording stays factual and makes no medical claims.
 
 ### 3.3 Settings
 
-Enabled, interval and length per type; start with Windows (on); screen lock counts as a break (on); chime (on); reset to defaults; delete all history (with confirmation).
+One page of cards: one per break type showing the current values, presets and a custom box, then general switches and data. Save and Cancel stay visible at the bottom. Enabled, interval and length per type; start with Windows (on); screen lock counts as a break (on); chime (on); reset to defaults; delete all history (with confirmation).
 
 ### 3.4 Tray
 

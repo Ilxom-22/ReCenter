@@ -3,6 +3,9 @@ using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Media;
+using System.Windows.Shapes;
 using EyeRest.Contracts;
 
 namespace EyeRest.Ui;
@@ -13,10 +16,17 @@ internal sealed record Field(int[] Presets, string Unit, int Scale, string Range
 /// <summary>Switch, interval and length for one break type. The text boxes are the only source of truth.</summary>
 public sealed partial class TypeEditor : UserControl
 {
+    private const double SideBySideFrom = 720;
+
     private readonly CheckBox _enabled = new();
-    private readonly TextBlock _title = new();
-    private readonly TextBlock _hint = new() { FontSize = 12, Margin = new Thickness(0, -6, 0, 10) };
-    private readonly StackPanel _body = new();
+    private readonly TextBlock _title = new() { FontSize = 17, FontWeight = FontWeights.SemiBold };
+    private readonly TextBlock _hint = new() { FontSize = 13 };
+    private readonly Path _icon = new()
+    {
+        Width = 22, Height = 22, Stretch = Stretch.Uniform, StrokeThickness = 1.8,
+        StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round,
+    };
+    private readonly UniformGrid _body = new() { Columns = 2, Margin = new Thickness(-6, 16, -6, -12) };
     private Input _interval = null!, _length = null!;
     private string _name = "";
 
@@ -24,16 +34,24 @@ public sealed partial class TypeEditor : UserControl
     {
         IsTabStop = false;
         Focusable = false;
-        _title.SetResourceReference(StyleProperty, "Heading");
+        AutomationProperties.SetHeadingLevel(_title, AutomationHeadingLevel.Level2);
         _hint.SetResourceReference(StyleProperty, "Caption");
+        _icon.SetResourceReference(Shape.StrokeProperty, "AccentText");
         _enabled.SetResourceReference(StyleProperty, "Switch");
-        _enabled.VerticalAlignment = VerticalAlignment.Top;
-        _enabled.MinWidth = 76;
+        _enabled.VerticalAlignment = VerticalAlignment.Center;
+        _enabled.MinWidth = 86;
+        _enabled.Margin = new Thickness(12, 0, 0, 0);
         _enabled.Checked += (_, _) => OnEnabled();
         _enabled.Unchecked += (_, _) => OnEnabled();
         DockPanel.SetDock(_enabled, Dock.Right);
-        var header = new DockPanel { Children = { _enabled, _title } };
-        Content = new StackPanel { Children = { header, _hint, _body } };
+        var badge = new Border { Width = 44, Height = 44, CornerRadius = new CornerRadius(12), Margin = new Thickness(0, 0, 14, 0), Child = _icon };
+        badge.SetResourceReference(Border.BackgroundProperty, "IconTile");
+        var titles = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { _title, _hint } };
+        var header = new DockPanel { Children = { _enabled, badge, titles } };
+        var card = new Border { Child = new StackPanel { Children = { header, _body } } };
+        card.SetResourceReference(StyleProperty, "Card");
+        Content = card;
+        SizeChanged += (_, e) => _body.Columns = e.NewSize.Width >= SideBySideFrom ? 2 : 1;
     }
 
     internal event Action? Edited;
@@ -42,6 +60,7 @@ public sealed partial class TypeEditor : UserControl
     {
         _name = name;
         _title.Text = name;
+        _icon.SetResourceReference(Path.DataProperty, "Icon" + name.Split(' ')[0]);
         _hint.Text = hint;
         AutomationProperties.SetName(_enabled, $"{name} enabled");
         _interval = AddRow("Every", "interval", interval);
@@ -73,11 +92,13 @@ public sealed partial class TypeEditor : UserControl
 
     private Input AddRow(string caption, string what, Field field)
     {
-        var label = new TextBlock { Text = caption, Width = 56, Margin = new Thickness(0, 7, 0, 0), VerticalAlignment = VerticalAlignment.Top };
-        label.SetResourceReference(StyleProperty, "Caption");
-        var panel = new WrapPanel();
-        var box = new TextBox { Margin = new Thickness(6, 0, 6, 6) };
-        var input = new Input(box, field);
+        var label = new TextBlock { Text = caption, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+        var current = new TextBlock { FontSize = 18, FontWeight = FontWeights.SemiBold };
+        current.SetResourceReference(TextBlock.ForegroundProperty, "AccentText");
+        DockPanel.SetDock(current, Dock.Right);
+        var panel = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) };
+        var box = new TextBox { Margin = new Thickness(0, 0, 8, 0) };
+        var input = new Input(box, field, seconds => current.Text = seconds is { } s ? Shown(s) : "–");
         AutomationProperties.SetName(box, $"{_name} {what}, custom value in {input.Accepts}");
 
         foreach (var preset in field.Presets)
@@ -99,10 +120,10 @@ public sealed partial class TypeEditor : UserControl
             panel.Children.Add(chip);
         }
 
-        var unit = new TextBlock { Text = input.Label, Margin = new Thickness(0, 7, 0, 0), VerticalAlignment = VerticalAlignment.Top };
+        var unit = new TextBlock { Text = input.Label, FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
         unit.SetResourceReference(StyleProperty, "Caption");
         // Kept together so that wrapping never separates the box from its unit.
-        panel.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Children = { box, unit } });
+        var custom = new StackPanel { Orientation = Orientation.Horizontal, Children = { box, unit } };
         box.TextChanged += (_, _) =>
         {
             input.OnTyped();
@@ -110,10 +131,18 @@ public sealed partial class TypeEditor : UserControl
             Edited?.Invoke();
         };
 
-        DockPanel.SetDock(label, Dock.Left);
-        _body.Children.Add(new DockPanel { Children = { label, panel } });
+        var head = new DockPanel { Children = { current, label } };
+        var tile = new Border { Child = new StackPanel { Children = { head, panel, custom } }, Margin = new Thickness(6, 0, 6, 12) };
+        tile.SetResourceReference(StyleProperty, "Tile");
+        tile.Padding = new Thickness(16, 12, 16, 14);
+        _body.Children.Add(tile);
         return input;
     }
+
+    // Under an hour, odd stored values keep their seconds so the headline value is not cut short.
+    private static string Shown(int seconds) => seconds is > 60 and < 3600 && seconds % 60 != 0
+        ? $"{seconds / 60} min {seconds % 60} s"
+        : TimeText.Duration(TimeSpan.FromSeconds(seconds));
 
     [GeneratedRegex(@"^[0-9]{1,4}([.,][0-9]{1,2})?$")]
     private static partial Regex Number();
@@ -121,7 +150,7 @@ public sealed partial class TypeEditor : UserControl
     [GeneratedRegex(@"^([0-9]{1,2}):([0-5][0-9])$")]
     private static partial Regex Clock();
 
-    private sealed class Input(TextBox box, Field spec)
+    private sealed class Input(TextBox box, Field spec, Action<int?> show)
     {
         private string? _filledText;
         private int _filledSeconds;
@@ -181,6 +210,7 @@ public sealed partial class TypeEditor : UserControl
         public void MarkChips()
         {
             var seconds = Read();
+            show(seconds);
             foreach (var (chip, preset) in Chips) chip.IsChecked = preset == seconds;
         }
     }
