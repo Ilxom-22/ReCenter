@@ -46,7 +46,7 @@ fun CoverScreen(current: ActiveBreak, lowPercent: Int?, skip: () -> Unit, snooze
     val shownAt = remember { SystemClock.elapsedRealtime() }
     fun guarded(action: () -> Unit) = { if (SystemClock.elapsedRealtime() - shownAt >= GRACE_MS) action() }
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 40.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 28.dp),
         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(Texts.name(current.type) + " break", fontSize = 28.sp, fontWeight = FontWeight.SemiBold, color = p.accentText)
@@ -64,10 +64,12 @@ fun CoverScreen(current: ActiveBreak, lowPercent: Int?, skip: () -> Unit, snooze
                 modifier = Modifier.padding(top = 28.dp).widthIn(max = 480.dp).background(p.errorBg, RoundedCornerShape(14.dp))
                     .border(1.dp, p.alarm, RoundedCornerShape(14.dp)).padding(18.dp, 12.dp))
         }
-        Spacer(Modifier.height(36.dp))
-        CoverButton("Snooze 5 min", hold = false, guarded(snooze))
-        Spacer(Modifier.height(12.dp))
-        CoverButton(Texts.skip(current.skipCountsAsPartial, lowPercent != null), hold = lowPercent != null, guarded(skip))
+        Spacer(Modifier.height(28.dp))
+        // Under each other on an upright phone, side by side when it is turned.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            CoverButton("Snooze 5 min", hold = false, guarded(snooze))
+            CoverButton(Texts.skip(current.skipCountsAsPartial, lowPercent != null), hold = lowPercent != null, guarded(skip))
+        }
     }
 }
 

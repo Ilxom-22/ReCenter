@@ -1,4 +1,4 @@
-# Live checks on our own emulator (Android 14). Run after installing the debug build. -Part a to f.
+# Live checks on our own emulator (Android 14). Run after installing the debug build. -Part a to g.
 param([string]$Part = 'a')
 . "$PSScriptRoot\ui.ps1"
 function Other([string]$what) { Phone am start -n "$app/com.eyerest.app.OtherApp" --es do $what | Out-Null }
@@ -87,5 +87,12 @@ if ($Part -eq 'f') {
     [void](Wait-For { ((Phone getprop sys.boot_completed) -join '') -match '1' } 100); Phone wm dismiss-keyguard
     $t = Wait-For { [bool]((Phone dumpsys activity services $app) -match 'isForeground=true') } 60; Check 'counts again after a restart' ([bool]$t) "after $([math]::Round($t,1)) s"
     Start-Sleep 3; Check 'nothing recorded for the time off' (-not (Get-Breaks)) "$((Get-Breaks | ForEach-Object { Fmt $_ }) -join ', ')"
+}
+if ($Part -eq 'g') {
+    # 12. Turning the phone during a break
+    Phone appops set $app SYSTEM_ALERT_WINDOW allow; Phone settings put system accelerometer_rotation 0; Phone settings put system user_rotation 0
+    Start-With -eye 100; Tap 'Move break'; $c = Wait-For { Test-Cover } 5
+    Phone settings put system user_rotation 1; Start-Sleep 3; Shot landcover; $a = Test-Cover; Tap 'Skip'; Start-Sleep 1; $b = Test-Cover
+    Check 'cover survives turning, and Skip works' ([bool]$c -and $a -and -not $b) "$(Fmt @(Get-Breaks)[-1])"; Phone settings put system user_rotation 0
 }
 "errors:"; Phone logcat -d '*:E' | Select-String 'AndroidRuntime|E EyeRest' | Select-Object -First 12
