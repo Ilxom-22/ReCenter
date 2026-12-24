@@ -23,7 +23,9 @@ public sealed class AppController : IAppController
     private readonly double _speed;
     private readonly BreakEngine _engine;
     private readonly List<HistoryEvent> _history = [];
+    private readonly Queue<HistoryEvent> _unwritten = new(); // waiting for a locked file
 
+    private bool _breakRecorded;
     private DashboardStats? _stats;
     private long _statsAt;
     private long _savedAt = Environment.TickCount64;
@@ -90,7 +92,7 @@ public sealed class AppController : IAppController
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             _log.Write(e);
-            return ["The settings could not be saved. Check that the disk is not full."];
+            return ["The settings could not be saved. Check that the disk is not full and that no other program is using the settings file."];
         }
         Settings = settings;
         _away.LockCountsAsAway = settings.LockCountsAsBreak;
@@ -104,6 +106,7 @@ public sealed class AppController : IAppController
     {
         if (!TryIo(_store.DeleteHistory)) return false;
         _history.Clear();
+        _unwritten.Clear();
         _stats = null;
         Changed?.Invoke();
         return true;
@@ -126,6 +129,7 @@ public sealed class AppController : IAppController
     {
         TryIo(() => _store.SaveState(_engine.ExportState(_clock.Now)));
         _savedAt = Environment.TickCount64;
+        _breakRecorded = false;
     }
 
     private void Do(Action action)
@@ -139,7 +143,7 @@ public sealed class AppController : IAppController
     {
         _engine.Tick(delta, _clock.Now);
         if (_engine.GetSnapshot().Current is { } current) _overlay.Update(current);
-        if (Environment.TickCount64 - _savedAt >= SaveEvery.TotalMilliseconds) SaveState();
+        if (_breakRecorded || Environment.TickCount64 - _savedAt >= SaveEvery.TotalMilliseconds) SaveState();
         Changed?.Invoke();
     }
 
@@ -163,7 +167,9 @@ public sealed class AppController : IAppController
     {
         AddToHistory(e);
         _stats = null;
-        TryIo(() => _store.Append(e));
+        _breakRecorded |= e is BreakRecord;
+        _unwritten.Enqueue(e);
+        while (_unwritten.Count > 0 && TryIo(() => _store.Append(_unwritten.Peek()))) _unwritten.Dequeue();
     }
 
     /// <summary>After an unannounced sleep the failsafe can fire just before the absence is reported.

@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><TargetFramework>net10.0-windows</TargetFramework><UseWPF>true</UseWPF><UseWindowsForms>true</UseWindowsForms><OutputType>WinExe</OutputType><AssemblyName>EyeRest</AssemblyName><ApplicationManifest>app.manifest</ApplicationManifest></PropertyGroup>
+  <PropertyGroup><TargetFramework>net10.0-windows</TargetFramework><UseWPF>true</UseWPF><UseWindowsForms>true</UseWindowsForms><OutputType>WinExe</OutputType><AssemblyName>EyeRest</AssemblyName><ConcurrentGarbageCollection>false</ConcurrentGarbageCollection><ApplicationIcon>EyeRest.ico</ApplicationIcon><ApplicationManifest>app.manifest</ApplicationManifest></PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\EyeRest.Contracts\EyeRest.Contracts.csproj" />
     <ProjectReference Include="..\EyeRest.Core\EyeRest.Core.csproj" />

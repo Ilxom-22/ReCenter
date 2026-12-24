@@ -140,7 +140,7 @@ EyeRest/
 - **Dependencies:** none in the app. xUnit for tests only.
 - **Test switches:** `--data-dir <path>` isolates test data, and `--speed <n>` accelerates time.
 
-**Targets:** under 1% CPU on average when idle, under 150 MB memory, countdown accurate to 1 s.
+**Targets:** under 1% CPU on average when idle, under 150 MB private memory, countdown accurate to 1 s.
 
 ## 6. Build plan
 

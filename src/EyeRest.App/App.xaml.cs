@@ -1,5 +1,7 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media;
 using EyeRest.Data;
 using EyeRest.Platform;
 using EyeRest.Ui;
@@ -19,6 +21,8 @@ public partial class App : System.Windows.Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        // A static UI gains nothing from the GPU, and its driver costs far more memory than the app itself.
+        RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
         var options = AppOptions.Parse(e.Args);
 
         _instance = new SingleInstance(options.DataDirectory);

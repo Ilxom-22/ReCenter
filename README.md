@@ -1,0 +1,32 @@
+# EyeRest
+
+A small Windows tray app that reminds you to rest your eyes, move, and take longer breaks. Everything stays on this computer.
+
+## Use it
+
+1. Put `dist\EyeRest.exe` somewhere permanent, then run it. No installation or .NET is needed.
+2. Closing the window keeps EyeRest running in the tray (it may be under the `^` arrow). Quit from the tray menu.
+3. It starts with Windows by default. Turn that off in Settings. If you move the file, run it once from its new place.
+
+| Break | Default |
+|---|---|
+| Eye | 50 seconds, every 20 minutes |
+| Move | 5 minutes, every hour |
+| Long | 15 minutes, every 2.5 hours |
+
+- **Snooze** brings the break back in 5 minutes. **Skip** counts as a partial break from halfway on; before that it does not count.
+- Sleep and screen lock count as breaks, according to how long they last.
+- Ctrl+Alt+Del always works during a break. Windows does not let any app block it.
+
+## Your data
+
+`%LOCALAPPDATA%\EyeRest`: settings, current counters and history. Errors, if any, are in `errors.log`.
+
+To uninstall: turn off "Start with Windows", quit, then delete the `.exe` and that folder.
+
+## Develop
+
+`PRD.md` holds the requirements and `CONTRIBUTING.md` the commands. `build.ps1` creates `dist\EyeRest.exe`.
+`spec/scenarios` describes the timing rules as data, for the planned Android version to reuse.
+
+To try it with fast time and separate data: `EyeRest.exe --data-dir C:\Temp\eyerest-test --speed 60`

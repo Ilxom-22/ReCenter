@@ -2,6 +2,7 @@
 //   PlatformDemo overlay <outDir>    6 s eye break with screenshot, tray icon and chime
 //   PlatformDemo failsafe <outDir>   UI thread blocked past the failsafe
 //   PlatformDemo icon <outDir>       writes the tray icon only (no overlay)
+//   PlatformDemo ico <outDir>        writes EyeRest.ico, the exe icon (no overlay)
 //   PlatformDemo session             prints what the session query reports (no overlay)
 //   PlatformDemo away                5 s of AwayMonitor heartbeats (no overlay)
 using System.Diagnostics;
@@ -47,6 +48,30 @@ internal static class Program
         new Thread(() => { Thread.Sleep(9500); Console.WriteLine("watchdog exit"); Environment.Exit(3); })
             { IsBackground = true }.Start();
         var outDir = args.Length > 1 ? args[1] : ".";
+
+        if (mode == "ico")
+        {
+            int[] sizes = [16, 20, 24, 32, 48, 64, 256];
+            var images = sizes.Select(size =>
+            {
+                using var bitmap = EyeIcon.Draw(size);
+                using var stream = new MemoryStream();
+                bitmap.Save(stream, ImageFormat.Png);
+                return stream.ToArray();
+            }).ToArray();
+            using var writer = new BinaryWriter(File.Create(Path.Combine(outDir, "EyeRest.ico")));
+            writer.Write((short)0); writer.Write((short)1); writer.Write((short)sizes.Length);
+            var offset = 6 + 16 * sizes.Length;
+            for (var i = 0; i < sizes.Length; i++)
+            {
+                writer.Write((byte)sizes[i]); writer.Write((byte)sizes[i]); // 256 is stored as 0
+                writer.Write((short)0); writer.Write((short)1); writer.Write((short)32);
+                writer.Write(images[i].Length); writer.Write(offset);
+                offset += images[i].Length;
+            }
+            foreach (var image in images) writer.Write(image);
+            return 0;
+        }
 
         if (mode == "icon")
         {

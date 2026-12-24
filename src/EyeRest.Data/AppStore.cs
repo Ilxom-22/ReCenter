@@ -93,6 +93,8 @@ public sealed class AppStore : IAppStore
         try
         {
             var e = JsonSerializer.Deserialize<HistoryEvent>(line, Compact);
+            // Dates near the calendar's limits cannot be converted between time zones.
+            if (e is null || e.At.Year is < 2000 or > 2200) return null;
             return e switch
             {
                 BreakRecord b when Enum.IsDefined(b.Type) && Enum.IsDefined(b.Outcome) && Enum.IsDefined(b.Source)
