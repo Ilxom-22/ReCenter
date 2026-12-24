@@ -20,6 +20,9 @@ internal sealed class AwayTracker
     public static readonly TimeSpan PollEvery = TimeSpan.FromSeconds(5);
     private const int ClearPollsNeeded = 2;
 
+    /// <summary>The same with the display off, when long maintenance wakes are far likelier than a user.</summary>
+    public static readonly TimeSpan SettleDark = TimeSpan.FromMinutes(30);
+
     private TimeSpan _alive, _beatFrom, _runningSince, _start, _nextPoll;
     private int _clearPolls;
     private bool _suspended, _slept, _locked, _disconnected, _displayOff;
@@ -88,7 +91,7 @@ internal sealed class AwayTracker
             case AwaySignal.Tick:
                 // Modern Standby lets processes run now and then with the display off: still the same sleep.
                 if (_slept && !_displayOff) _slept = _suspended = false;
-                else if ((_slept || _suspended) && now - _runningSince >= Settle)
+                else if ((_slept || _suspended) && now - _runningSince >= (_displayOff ? SettleDark : Settle))
                 {
                     _slept = _suspended = false;
                     end = _runningSince;

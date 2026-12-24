@@ -11,7 +11,17 @@
       ]
     },
     {
-      "name": "a disabled type does not count and resumes from where it was",
+      "name": "a type that is switched off and on again starts afresh",
+      "rules": ["T1"],
+      "start": "2026-03-02T09:00:00+01:00",
+      "steps": [
+        {"do":"advance","seconds":600,"expect":{"remaining":{"eye":600,"move":3000}}},
+        {"do":"updateSettings","settings":{"move":{"enabled":false}},"expect":{"remaining":{"move":null}}},
+        {"do":"updateSettings","settings":{"move":{"enabled":true}},"expect":{"remaining":{"eye":600,"move":3600}}}
+      ]
+    },
+    {
+      "name": "a disabled type does not count",
       "rules": ["T1"],
       "start": "2026-03-02T09:00:00+01:00",
       "settings": {"move":{"enabled":false}},

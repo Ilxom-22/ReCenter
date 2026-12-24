@@ -14,7 +14,8 @@ public interface IAppController
     void Resume(BreakType? type);
     /// <summary>Returns validation errors; applies and saves only when empty.</summary>
     IReadOnlyList<string> ApplySettings(AppSettings settings);
-    void DeleteHistory();
+    /// <summary>False when the history could not be deleted.</summary>
+    bool DeleteHistory();
     void Quit();
 }
 

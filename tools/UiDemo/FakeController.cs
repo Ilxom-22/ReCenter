@@ -45,7 +45,7 @@ internal sealed class FakeController : IAppController
         return errors;
     }
 
-    public void DeleteHistory() => Calls.Add("delete");
+    public bool DeleteHistory() { Calls.Add("delete"); return true; }
 
     public void Quit() => Calls.Add("quit");
 

@@ -110,7 +110,7 @@ public sealed partial class TypeEditor : UserControl
         return input;
     }
 
-    [GeneratedRegex(@"^\d{1,4}([.,]\d{1,2})?$")]
+    [GeneratedRegex(@"^[0-9]{1,4}([.,][0-9]{1,2})?$")]
     private static partial Regex Number();
 
     private sealed class Input(TextBox box, Field spec)

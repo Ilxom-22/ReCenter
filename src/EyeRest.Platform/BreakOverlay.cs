@@ -177,7 +177,7 @@ public sealed class BreakOverlay : IBreakOverlay
 
     private void Keep()
     {
-        if (_failed || _windows.Count == 0) return;
+        if (_failed) return;
         SyncWindows();
         foreach (var window in _windows)
         {

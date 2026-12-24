@@ -49,7 +49,7 @@ public sealed class AppController : IAppController
 
         _away.LockCountsAsAway = Settings.LockCountsAsBreak;
         _away.Heartbeat += OnHeartbeat;
-        _away.AwayStarted += () => { _overlay.Close(); SaveState(); };
+        _away.AwayStarted += () => { _overlay.Close(); WriteState(); };
         _away.Returned += time => Do(() => _engine.ReturnFromAway(time, _clock.Now));
     }
 
@@ -100,15 +100,29 @@ public sealed class AppController : IAppController
         return [];
     }
 
-    public void DeleteHistory()
+    public bool DeleteHistory()
     {
-        if (!TryIo(_store.DeleteHistory)) return;
+        if (!TryIo(_store.DeleteHistory)) return false;
         _history.Clear();
         _stats = null;
         Changed?.Invoke();
+        return true;
     }
 
+    /// <summary>After a fault: uncover the screen and end the break, so nobody is credited for a break they did not see.</summary>
+    public void AbandonBreak()
+    {
+        _overlay.Close();
+        if (_engine.GetSnapshot().Current is not null) _engine.Skip(_clock.Now);
+    }
+
+    /// <summary>Does nothing while away: the state saved when the absence began must keep its time (T8).</summary>
     public void SaveState()
+    {
+        if (!_away.IsAway) WriteState();
+    }
+
+    private void WriteState()
     {
         TryIo(() => _store.SaveState(_engine.ExportState(_clock.Now)));
         _savedAt = Environment.TickCount64;
@@ -129,7 +143,15 @@ public sealed class AppController : IAppController
         Changed?.Invoke();
     }
 
-    private void OnBreakStarted(ActiveBreak current) => _overlay.Show(current, current.Length / _speed);
+    private void OnBreakStarted(ActiveBreak current)
+    {
+        try { _overlay.Show(current, current.Length / _speed); }
+        catch (Exception e)
+        {
+            _log.Write(e);
+            AbandonBreak();
+        }
+    }
 
     private void OnBreakClosed(bool completed)
     {
@@ -153,6 +175,7 @@ public sealed class AppController : IAppController
         var timer = new DispatcherTimer { Interval = FailsafeGrace };
         timer.Tick += (_, _) =>
         {
+            if (_away.IsAway) return; // keep waiting; the return settles it
             timer.Stop();
             if (_engine.GetSnapshot().Current is { } now && now.Type == stuck.Type && now.Elapsed >= stuck.Elapsed)
                 Do(() => _engine.Skip(_clock.Now));
@@ -164,7 +187,8 @@ public sealed class AppController : IAppController
     private void AddToHistory(HistoryEvent e)
     {
         if (e is ActiveRecord a && _history.Count > 0 && _history[^1] is ActiveRecord last
-            && last.At.LocalDateTime.Date == a.At.LocalDateTime.Date && a.At >= last.At)
+            && last.At.LocalDateTime.Date == a.At.LocalDateTime.Date
+            && (a.At - last.At).TotalSeconds - a.Seconds is > -5 and < 5) // a gap means the app was not running
             _history[^1] = a with { Seconds = a.Seconds + last.Seconds };
         else
             _history.Add(e);

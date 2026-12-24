@@ -1,6 +1,6 @@
 # EyeRest: product requirements and build plan
 
-Status: **awaiting approval**. "EyeRest" is a working name.
+Status: **approved 2026-12-24**. "EyeRest" is a working name.
 
 EyeRest is a minimal Windows tray app for one person. It interrupts long computer sessions with three kinds of break. It has no accounts, sync, telemetry or network access. An Android version follows later.
 
@@ -25,7 +25,7 @@ Items marked **[A]** are assumptions the original request did not settle. Check 
 
 These rules are the heart of the product. The engine must follow them exactly.
 
-**T1. What is counted.** Each type has its own counter of *active time*: the app is running, the computer is awake, the session is unlocked, and no break is on screen. The app starts at Windows sign-in, so counting starts when the computer is in use. No keyboard or mouse activity does *not* stop the counter, because reading and watching video still strain the eyes **[A]**.
+**T1. What is counted.** Each type has its own counter of *active time*: the app is running, the computer is awake, the session is unlocked, and no break is on screen. The app starts at Windows sign-in, so counting starts when the computer is in use. No keyboard or mouse activity does *not* stop the counter, because reading and watching video still strain the eyes **[A]**. A type that is switched off does not count, and starts from zero when switched on again.
 
 **T2. Due.** A type is due when its counter reaches its interval.
 
@@ -65,13 +65,13 @@ These rules are the heart of the product. The engine must follow them exactly.
 - If the computer sleeps while a break is on screen, the break closes. Time already spent on it is added to the absence and one break is recorded.
 - Sleep during a snooze: if the absence covers the snoozed type, the snooze is cancelled. Otherwise it continues.
 
-**T8. Shutdown or app closed.** On next start the gap resets counters using the T7 thresholds, but is **not** recorded as a break **[A]**. For shorter gaps, counters continue from their saved values.
+**T8. Shutdown or app closed.** On next start the gap resets counters using the T7 thresholds, but is **not** recorded as a break **[A]**. For shorter gaps, counters continue from their saved values. In statistics, a gap of at least the move length ends the current stretch and counts as having stood up, but is never shown as a break taken.
 
 **T9. Pause.** Pause all breaks or one type for 30 min, 1 h, 2 h, the rest of today (to local midnight), or until resumed. Paused counters freeze and continue afterwards. Pauses survive restarts. Sleep is still credited during a pause. A manual start still works while paused.
 
 **T10. Manual start.** Any type can be started from the dashboard or tray at any time and follows the same outcomes.
 
-**T11. Clock changes.** Durations use a monotonic clock. Time zone, daylight saving and manual clock changes must not trigger, lose or invent breaks. Wall-clock time is used only for timestamps, day boundaries and pause end times.
+**T11. Clock changes.** Durations use a monotonic clock. Time zone, daylight saving and manual clock changes must not trigger, lose or invent breaks. Wall-clock time is used only for timestamps, day boundaries and pause end times. Known limit: "rest of today" can end an hour off if it is chosen on a day before that day's daylight-saving change.
 
 ## 3. Screens
 

@@ -91,13 +91,26 @@ public sealed class StatsCalculatorTests(ITestOutputHelper output)
     [Fact]
     public void SinceStoodUpLooksThroughAllHistory()
     {
-        var days30 = 30 * 24 * 60;
+        // Stood up at 23:00 yesterday, then worked without a gap until noon.
+        var work = Enumerable.Range(0, 780).Select(i => (HistoryEvent)Active(779 - i, 60));
+        var s = Compute(work.Prepend(Break(780, BreakType.Move))
+            .Append(Break(400, BreakType.Move, BreakOutcome.Skipped)).Append(Break(300)));
+        Assert.Equal(TimeSpan.FromMinutes(780), s.SinceStoodUp);
+    }
+
+    [Theory]
+    [InlineData(299, 120)]
+    [InlineData(300, 60)]
+    public void AGapOfAMoveBreakWithNothingRecordedCountsAsHavingLeft(int gapSeconds, int expected)
+    {
         var s = Compute(
         [
-            Active(days30 + 5, 60), Break(days30, BreakType.Move), Active(days30 - 5, 60),
-            Break(3000, BreakType.Move, BreakOutcome.Skipped), Break(2000), Active(5, 30),
+            new BreakRecord(Noon.AddSeconds(-2000), BreakType.Move, BreakOutcome.Full, BreakSource.Scheduled, 300, 300),
+            new ActiveRecord(Noon.AddSeconds(-1940), 60),
+            new ActiveRecord(Noon.AddSeconds(-1940 + gapSeconds + 60), 60),
         ]);
-        Assert.Equal(TimeSpan.FromSeconds(90), s.SinceStoodUp);
+        Assert.Equal(TimeSpan.FromSeconds(expected), s.SinceStoodUp);
+        Assert.Equal(TimeSpan.FromSeconds(expected), s.LongestStretch);
     }
 
     [Fact]
@@ -182,7 +195,7 @@ public sealed class StatsCalculatorTests(ITestOutputHelper output)
     [InlineData(3600, false)]
     [InlineData(3601, true)]
     public void StandUpMessageNeedsMoreThanTheInterval(int seconds, bool shown) =>
-        Assert.Equal(shown, Compute([Break(100, BreakType.Move), Active(50, seconds), Break(1)]).Attention
+        Assert.Equal(shown, Compute([Break(62, BreakType.Move), Active(2, seconds), Break(1)]).Attention
             .Any(m => m.Contains("stood up")));
 
     [Fact]

@@ -151,9 +151,9 @@ public partial class SettingsView : UserControl
 
     private void OnConfirmDelete(object sender, RoutedEventArgs e)
     {
-        _controller.DeleteHistory();
+        var deleted = _controller.DeleteHistory();
         OnKeep(sender, e);
-        DataNote.Text = "History deleted.";
+        DataNote.Text = deleted ? "History deleted." : "The history could not be deleted. Close other programs using it and try again.";
         DataNote.Visibility = Visibility.Visible;
     }
 }

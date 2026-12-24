@@ -8,6 +8,7 @@
     <Project Path="src/EyeRest.Ui/EyeRest.Ui.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/EyeRest.App.Tests/EyeRest.App.Tests.csproj" />
     <Project Path="tests/EyeRest.Core.Tests/EyeRest.Core.Tests.csproj" />
     <Project Path="tests/EyeRest.Data.Tests/EyeRest.Data.Tests.csproj" />
     <Project Path="tests/EyeRest.Platform.Tests/EyeRest.Platform.Tests.csproj" />

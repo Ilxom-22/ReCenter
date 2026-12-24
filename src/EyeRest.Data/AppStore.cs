@@ -12,6 +12,8 @@ public sealed class AppStore : IAppStore
     private static readonly JsonSerializerOptions Compact = Options(indented: false);
     private static readonly JsonSerializerOptions Indented = Options(indented: true);
 
+    private const double MaxCounterSeconds = 366 * 24 * 3600;
+
     private readonly string _settingsPath;
     private readonly string _statePath;
     private readonly string _eventsPath;
@@ -141,7 +143,7 @@ public sealed class AppStore : IAppStore
     }
 
     private static bool IsValid(EngineState state) =>
-        state.ActiveSeconds.All(p => Enum.IsDefined(p.Key) && double.IsFinite(p.Value) && p.Value >= 0)
+        state.ActiveSeconds.All(p => Enum.IsDefined(p.Key) && p.Value is >= 0 and <= MaxCounterSeconds)
         && state.Pauses.All(p => Enum.IsDefined(p.Key) && p.Value is not null);
 
     private static void SetAside(string path)

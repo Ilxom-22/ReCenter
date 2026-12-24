@@ -115,7 +115,9 @@ public class AwayTrackerTests
     [Fact]
     public void Missing_display_on_ends_after_settling_without_counting_the_settle_time()
     {
-        var run = new Run().Tick(5).Send(AwaySignal.DisplayOff).Freeze(599).Tick(100);
+        var run = new Run().Tick(5).Send(AwaySignal.DisplayOff).Freeze(599).Tick(1700);
+        Assert.True(run.IsAway); // a dark screen that keeps running is most likely maintenance
+        run.Tick(200);
         Assert.Equal([600], run.Returns);
         Assert.False(run.IsAway);
     }

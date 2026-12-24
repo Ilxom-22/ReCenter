@@ -153,6 +153,9 @@ public sealed class BreakEngine : IBreakEngine
     {
         if (_snooze is { } snooze && _settings.For(snooze.Type).Enabled && !settings.For(snooze.Type).Enabled)
             _snooze = null;
+        // A type that is switched on again starts afresh.
+        foreach (var type in BreakRules.Types)
+            if (settings.For(type).Enabled && !_settings.For(type).Enabled) _counters[type] = TimeSpan.Zero;
         _settings = settings;
     }
 

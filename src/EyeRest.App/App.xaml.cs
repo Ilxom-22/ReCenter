@@ -34,6 +34,7 @@ public partial class App : System.Windows.Application
         {
             log.Write(args.Exception);
             _overlay?.Close(); // never leave the screen covered after a fault
+            _controller?.AbandonBreak();
             args.Handled = _controller is not null;
         };
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>

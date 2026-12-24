@@ -20,6 +20,8 @@ public sealed class StatsCalculator : IStatsCalculator
         int snoozed = 0, snoozedRecently = 0;
         long stretch = 0, longest = 0, sinceStood = 0;
         var hasStood = false;
+        var standing = TimeSpan.FromSeconds(settings.Move.LengthSeconds);
+        DateTimeOffset? lastEnd = null;
 
         foreach (var e in InOrder(history))
         {
@@ -32,6 +34,14 @@ public sealed class StatsCalculator : IStatsCalculator
                 day = known;
             }
             var isToday = date == today;
+
+            // Nothing recorded for a move break's length: the app or computer was off, so nobody sat there (T8).
+            if (e is not SnoozeRecord && lastEnd is { } end && StartOf(e) - end >= standing)
+            {
+                sinceStood = 0;
+                stretch = 0;
+            }
+            lastEnd = e.At;
 
             switch (e)
             {
@@ -96,6 +106,13 @@ public sealed class StatsCalculator : IStatsCalculator
             Attention(settings, sinceStoodUp ?? screenTime, longestStretch,
                 eye.Taken + move.Taken + big.Taken, eye.Offered + move.Offered + big.Offered, snoozedRecently));
     }
+
+    private static DateTimeOffset StartOf(HistoryEvent e) => e.At - TimeSpan.FromSeconds(e switch
+    {
+        ActiveRecord a => a.Seconds,
+        BreakRecord b => b.ElapsedSeconds,
+        _ => 0,
+    });
 
     private static DateOnly DateOf(DateTimeOffset at, TimeZoneInfo zone) =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(at, zone).DateTime);

@@ -223,7 +223,7 @@ internal static class Program
         public void Pause(BreakType? type, PauseKind kind) { }
         public void Resume(BreakType? type) { }
         public IReadOnlyList<string> ApplySettings(AppSettings settings) => [];
-        public void DeleteHistory() { }
+        public bool DeleteHistory() => true;
         public void Quit() { }
     }
 }
