@@ -27,6 +27,8 @@ A small Windows tray app that reminds you to rest your eyes, move, and take long
 
 To uninstall: turn off "Start with Windows", quit, then delete the `.exe` and that folder.
 
+The Android version is in [android](android/README.md).
+
 ## Develop
 
 `PRD.md` holds the requirements and `CONTRIBUTING.md` the commands. `build.ps1` creates `dist\EyeRest.exe`.

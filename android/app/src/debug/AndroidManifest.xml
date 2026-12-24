@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <application>
+        <!-- Stands in for other people's apps in tests; not part of the released app. Its own process, like a real other app. -->
+        <activity android:name="com.eyerest.app.OtherApp" android:exported="true" android:launchMode="singleTask" android:process=":other"
+            android:windowSoftInputMode="stateVisible|adjustResize" android:taskAffinity="com.eyerest.other" />
+    </application>
+</manifest>

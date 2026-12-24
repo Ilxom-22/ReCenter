@@ -1,6 +1,6 @@
 # EyeRest for Android: requirements
 
-Status: **draft 2026-12-24**. [../PRD.md](../PRD.md) stays the source of truth for the product. This document only says what differs on a phone or tablet. Items marked **[A]** are assumptions.
+Status: **built 2026-12-24 (1.0)**. [../PRD.md](../PRD.md) stays the source of truth for the product. This document only says what differs on a phone or tablet. Items marked **[A]** are assumptions.
 
 No accounts, sync, adverts, telemetry or network access: the app does not even request the internet permission.
 
@@ -23,7 +23,7 @@ No accounts, sync, adverts, telemetry or network access: the app does not even r
 | Tray icon and menu | Permanent quiet notification: countdown, start break, pause or resume | Android requires it for an app that runs all day |
 | Start with Windows | Starts after the phone restarts | - |
 | Smart mode: calls and meetings | Phone and internet calls (Meet, Zoom, WhatsApp and so on), microphone or camera in use | Works muted too: Android reports the call itself |
-| Smart mode: screen recording | **Only partly possible**: casting and external displays are detected | Android does not tell apps that another app is recording the screen |
+| Smart mode: screen recording | **Only partly possible**: casting and external displays are detected; recording itself only from Android 15 | Older versions do not tell apps about it. The Android 15 part has not been tried on such a phone |
 | Smart mode: full-screen apps | Video, games and presentations that hide the system bars | - |
 | Wait while typing | Waits while the on-screen keyboard is open (at most 60 s, T13) | The keyboard's presence is used, never the keys |
 | Pause music and video | Media is asked to pause for the break and continues afterwards | Most apps obey |
@@ -47,15 +47,15 @@ Asked for one at a time on first start, each with its reason. The app says what 
 | Notifications | The permanent notification | Countdown and buttons are not visible outside the app |
 | Unrestricted battery use | To keep counting all day | Breaks may come late |
 
-It does not ask for the microphone, camera, contacts, phone, location or files. If full-screen or keyboard detection turns out to need more than this, that part gets its own switch, off by default, with an explanation.
+It does not ask for the microphone, camera, contacts, phone, location or files. Full-screen apps and the open keyboard are noticed through an invisible window one pixel wide, which needs only the first permission.
 
 ## 5. Technical design
 
 - Kotlin and Jetpack Compose; no other libraries in the app. Android 8.0 (API 26) and later **[A]**.
-- Modules: `engine` (pure Kotlin: rules, statistics, time texts, storage formats) and `app` (service, cover, detection, screens). The engine never reads a clock, as on the desktop.
+- One module; the package `engine` holds the rules, statistics, time texts and storage formats without any Android code. The engine never reads a clock, as on the desktop.
 - One foreground service owns the engine and ticks about once a second only while the screen is on.
 - Lives in `android/` of this repository. Result: one signed `EyeRest.apk`, installed by hand; no Play Store.
-- Debug builds accept a separate data folder and faster time for tests.
+- Tests write the data files of the debug build, which is a separate app (`com.eyerest.app.debug`) with a stand-in for other apps.
 
 **Targets:** under 2% of the battery a day, and no work while the screen is off.
 

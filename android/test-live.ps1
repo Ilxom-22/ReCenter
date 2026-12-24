@@ -1,0 +1,91 @@
+# Live checks on our own emulator (Android 14). Run after installing the debug build. -Part a to f.
+param([string]$Part = 'a')
+. "$PSScriptRoot\ui.ps1"
+function Other([string]$what) { Phone am start -n "$app/com.eyerest.app.OtherApp" --es do $what | Out-Null }
+$quick = @{ eye = @{ enabled = $true; intervalSeconds = 1200; lengthSeconds = 20 } }
+Phone logcat -c
+if ($Part -eq 'a') {
+    # 1. Full screen holds the break, and it comes about 30 s after
+    Start-With -eye 1194 -settings $quick; Other full; Start-Sleep 12
+    $held = -not (Test-Cover); Phone cmd statusbar expand-notifications; Start-Sleep 1; $n = (Get-Texts | Where-Object { $_ -match 'Smart|break' }) -join ' / '; Phone cmd statusbar collapse
+    Check 'full-screen app holds the break' ($held -and $n -match 'waiting') $n
+    Other bars; $t = Wait-For { Test-Cover } 40; Check 'break follows about 30 s after' ($t -gt 24) "after $([math]::Round($t,1)) s"
+    # 2. A call closes a break on screen; it is not recorded
+    Other call; $t = Wait-For { -not (Test-Cover) } 5; Check 'a call closes the break' ([bool]$t -and -not (Get-Breaks)) "after $([math]::Round($t,1)) s, records: $((Get-Breaks | ForEach-Object { Fmt $_ }) -join ',')"
+    Phone am start -n "$app/com.eyerest.app.ui.MainActivity" 2>$null | Out-Null; Start-Sleep 2; $x = (Get-Texts | Where-Object { $_ -match 'Smart|waiting' }) -join ' / '
+    Check 'dashboard says why' ($x -match 'call or meeting' -and $x -match 'is waiting') $x; Shot held
+    Other hangup
+}
+if ($Part -eq 'b') {
+    # 3. Keyboard open: wait at most a minute, or until it closes
+    Start-With -eye 1190 -settings $quick; Other type; Start-Sleep 14
+    $held = -not (Test-Cover); Shot typing; Phone input keyevent KEYCODE_BACK; $t = Wait-For { Test-Cover } 6
+    Check 'waits while the keyboard is open' ($held -and [bool]$t) "held=$held, then after $([math]::Round($t,1)) s"
+    [void](Wait-For { -not (Test-Cover) } 25)
+    # 4. Music
+    Start-With -eye 100 -settings $quick; Other music; Start-Sleep 2
+    Phone am startservice -n "$app/com.eyerest.app.KeepService" -a com.eyerest.app.BREAK 2>$null | Out-Null
+    Phone "run-as $app am startservice -n $app/com.eyerest.app.KeepService -a com.eyerest.app.BREAK" 2>$null | Out-Null
+    $c = Wait-For { Test-Cover } 4
+    if (-not $c) { Phone cmd statusbar expand-notifications; Start-Sleep 1; Tap 'Start break'; $c = Wait-For { Test-Cover } 4; Phone cmd statusbar collapse }
+    Check 'Start break in the notification' ([bool]$c)
+    Start-Sleep 2; $m = (Phone logcat -d -s OtherApp:I | Select-String 'music' | Select-Object -Last 1); Check 'music pauses' ("$m" -match 'paused') "$m"
+    Tap 'Skip'; Start-Sleep 1; $m = (Phone logcat -d -s OtherApp:I | Select-String 'music' | Select-Object -Last 1)
+    Check 'Skip closes it and music continues' ((-not (Test-Cover)) -and "$m" -match 'plays') "$(Fmt @(Get-Breaks)[-1]); $m"
+}
+if ($Part -eq 'c') {
+    # 5. Screen off and lock count as one break by their whole length. The emulator has no lock screen until it gets a PIN.
+    function Test-Locked { [bool]((Phone dumpsys window policy | Select-String '^\s+showing=true')) }
+    function Unlock { foreach ($i in 1..4) { Phone input keyevent KEYCODE_WAKEUP; Start-Sleep 1; Phone wm dismiss-keyguard; Start-Sleep 2; Phone input text 1234; Phone input keyevent KEYCODE_ENTER; Start-Sleep 2; if (-not (Test-Locked)) { return } }; "still locked" }
+    Phone locksettings set-pin 1234 | Out-Null
+    try {
+        Phone input keyevent KEYCODE_SLEEP; Start-Sleep 2; Unlock # the first time is slow
+        Start-With -eye 600 -move 600 -long 600
+        Phone input keyevent KEYCODE_SLEEP; Start-Sleep 9; Unlock; $b = @(Get-Breaks)
+        Check 'short lock = eye break' ($b.Count -eq 1 -and (Fmt $b[0]) -match '^eye/full/away 1\d of') "$(Fmt $b[-1])"
+        Phone input keyevent KEYCODE_SLEEP; Start-Sleep 6; Phone input keyevent KEYCODE_WAKEUP; Start-Sleep 6
+        $while = @(Get-Breaks).Count; Phone input keyevent KEYCODE_SLEEP; Start-Sleep 48; Unlock; $b = @(Get-Breaks)
+        Check 'looking at the lock screen does not end the absence' ($while -eq 1 -and $b.Count -eq 2 -and (Fmt $b[1]) -match '^move/full/away 6') "$(Fmt $b[-1])"
+        # 6. Screen off during a break: one record, time added
+        Tap 'Move break'; [void](Wait-For { Test-Cover } 4); Start-Sleep 5; Phone input keyevent KEYCODE_SLEEP; Start-Sleep 6; Unlock; $b = @(Get-Breaks)
+        Check 'screen off in a break is one record' ($b.Count -eq 3 -and -not (Test-Cover) -and $b[2].elapsedSeconds -gt 13) "$(Fmt $b[-1])"
+    } finally { Phone locksettings clear --old 1234 | Out-Null }
+}
+if ($Part -eq 'd') {
+    # 7. Low adherence: warning, hold to skip; snooze; partial
+    $now = Get-Date; $low = 0..9 | ForEach-Object { '{"kind":"break","type":"eye","outcome":"' + $(if ($_ -lt 4) { 'full' } else { 'skipped' }) + '","source":"scheduled","elapsedSeconds":2,"lengthSeconds":50,"at":"' + $now.ToUniversalTime().AddHours(-3).AddMinutes($_).ToString('yyyy-MM-ddTHH:mm:ssZ') + '"}' }
+    Start-With -eye 100 -settings @{ eye = @{ enabled = $true; intervalSeconds = 1200; lengthSeconds = 40 }; theme = 'ocean' } -events $low
+    Tap 'Eye break'; [void](Wait-For { Test-Cover } 4); Start-Sleep -Milliseconds 1500; $x = Get-Texts; Shot low
+    Check 'break screen warns' ([bool]($x -match 'only 40% of your breaks')) (($x -match 'only|Hold') -join ' / ')
+    $c = Find-Center 'Hold to skip'; Phone input tap $c[0] $c[1]; Start-Sleep 1; $still = Test-Cover
+    Phone input swipe $c[0] $c[1] $c[0] $c[1] 1500; $still2 = Test-Cover; Phone input swipe $c[0] $c[1] $c[0] $c[1] 3000; Start-Sleep -Milliseconds 700
+    Check 'tap and short hold do not skip, a long hold does' ($still -and $still2 -and -not (Test-Cover)) "$(Fmt @(Get-Breaks)[-1])"
+    Tap 'Eye break'; [void](Wait-For { Test-Cover } 4); Start-Sleep -Milliseconds 1200; Tap 'Snooze 5 min'; $x = Get-Texts
+    Check 'snooze' ((-not (Test-Cover)) -and [bool]($x -match 'snoozed, back in')) "$(Fmt @(Get-Breaks)[-1]) $(($x -match '^\d+:\d\d$')[0])"
+    # 8. Killing the app mid-break frees the screen, and it comes back by itself
+    Tap 'Move break'; [void](Wait-For { Test-Cover } 4); Phone "run-as $app sh -c 'kill -9 `$(pidof $app)'"; $t = Wait-For { -not (Test-Cover) } 5
+    Check 'killed mid-break: screen free' ([bool]$t) "after $([math]::Round($t,2)) s"
+    $t = Wait-For { [bool]((Phone dumpsys activity services $app) -match 'isForeground=true') } 30; Check 'service restarts by itself' ([bool]$t) "after $([math]::Round($t,1)) s"
+}
+if ($Part -eq 'e') {
+    # 9. Settings
+    Start-With -eye 100; Tap 'Settings'; Start-Sleep 1; Shot settings
+    $c = Find-Center 'Eye break length, custom value'; Phone input tap $c[0] $c[1]; Phone input keyevent KEYCODE_MOVE_END KEYCODE_DEL KEYCODE_DEL; Phone input text 5; Phone input keyevent KEYCODE_BACK; Start-Sleep 1
+    Tap 'Save'; $x = Get-Texts; Shot error; Check 'bad value: error message' ([bool]($x -match 'not saved') -and [bool]($x -match '10 to 300 seconds')) (($x -match 'saved') -join '')
+    Tap 'Dismiss'; Tap '30 s'; Tap 'Save'; $x = Get-Texts; $s = (Read-Data settings.json) -join '' | ConvertFrom-Json
+    Check 'good value: saved message' ([bool]($x -match '^Settings saved') -and $s.eye.lengthSeconds -eq 30) "length $($s.eye.lengthSeconds)"
+    1..6 | ForEach-Object { Phone input swipe 540 1900 540 500 150 }; Start-Sleep 1; Tap 'Forest'; Shot settings2; Tap 'Save'; Start-Sleep 1; $s = (Read-Data settings.json) -join '' | ConvertFrom-Json; Check 'theme' ($s.theme -eq 'forest') $s.theme
+    Tap 'Dashboard'; 1..5 | ForEach-Object { Phone input swipe 540 1900 540 500 150 }; Start-Sleep 1; Tap '1 year'; Start-Sleep 1; Shot stats
+    # 10. Without the permission to cover the screen
+    Phone appops set $app SYSTEM_ALERT_WINDOW deny; Start-With -eye 1196 -InBackground; Start-Sleep 7; Phone cmd statusbar expand-notifications; Start-Sleep 1; $x = Get-Texts; Shot nocover; Phone cmd statusbar collapse
+    Check 'without permission: notification with buttons' (-not (Test-Cover) -and ($x -contains 'Skip') -and [bool]($x -match '^Eye break$')) (($x -match 'Eye|Skip|Snooze|Look') -join ' / ')
+    Phone appops set $app SYSTEM_ALERT_WINDOW allow
+}
+if ($Part -eq 'f') {
+    # 11. After the phone restarts
+    Start-With -eye 1100 -InBackground; Start-Sleep 2; & $adb -s $serial reboot; Start-Sleep 12
+    [void](Wait-For { ((Phone getprop sys.boot_completed) -join '') -match '1' } 100); Phone wm dismiss-keyguard
+    $t = Wait-For { [bool]((Phone dumpsys activity services $app) -match 'isForeground=true') } 60; Check 'counts again after a restart' ([bool]$t) "after $([math]::Round($t,1)) s"
+    Start-Sleep 3; Check 'nothing recorded for the time off' (-not (Get-Breaks)) "$((Get-Breaks | ForEach-Object { Fmt $_ }) -join ', ')"
+}
+"errors:"; Phone logcat -d '*:E' | Select-String 'AndroidRuntime|E EyeRest' | Select-Object -First 12
