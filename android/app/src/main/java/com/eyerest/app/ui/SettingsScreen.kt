@@ -15,6 +15,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.eyerest.app.Texts
+import com.eyerest.app.Startup
 import com.eyerest.app.engine.*
 
 /** A number of seconds being edited as text: plain seconds, or minutes that may be written h:mm. */
@@ -84,7 +85,7 @@ class SettingsDraft(val saved: Settings) {
 }
 
 @Composable
-fun SettingsScreen(draft: SettingsDraft, addTile: (() -> Unit)?, deleteHistory: () -> Unit) {
+fun SettingsScreen(draft: SettingsDraft, startup: Startup, addTile: (() -> Unit)?, deleteHistory: () -> Unit) {
     val p = LocalPalette.current
     for (t in draft.types) TypeCard(t)
     val o = draft.other
@@ -97,7 +98,7 @@ fun SettingsScreen(draft: SettingsDraft, addTile: (() -> Unit)?, deleteHistory: 
     }
     Card {
         Label("General")
-        Toggle("Start with the phone", o.startWithPhone) { draft.other = o.copy(startWithPhone = it) }
+        Toggle("Start with the phone", o.startWithPhone, if (startup.worked) "Worked after the last restart" else if (startup.failed) "Did not work after the last restart" else null) { draft.other = o.copy(startWithPhone = it) }
         Toggle("Locked phone counts as a break", o.lockCountsAsBreak, "The time with the screen off always counts") { draft.other = o.copy(lockCountsAsBreak = it) }
         Toggle("Chime when a break starts and ends", o.chimeEnabled, "As loud as notifications; silent mode silences it") { draft.other = o.copy(chimeEnabled = it) }
         Toggle("Wait while I am typing", o.waitWhileTyping, "While the keyboard is open, for at most a minute") { draft.other = o.copy(waitWhileTyping = it) }

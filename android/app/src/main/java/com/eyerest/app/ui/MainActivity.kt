@@ -3,6 +3,7 @@ package com.eyerest.app.ui
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.StatusBarManager
+import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -40,15 +41,17 @@ import com.eyerest.app.Controller
 import com.eyerest.app.EyeRestApp
 import com.eyerest.app.KeepService
 import com.eyerest.app.R
+import com.eyerest.app.Startup
 import kotlinx.coroutines.delay
 
 private class Message(val text: String, val error: Boolean)
 
-/** One thing Android wants the user to allow, and why. */
-private class Permit(val title: String, val why: String, val ask: () -> Unit)
+/** One thing the user has to allow, and why. [done] is for what the app cannot check itself. */
+private class Permit(val title: String, val why: String, val button: String = "Allow", val done: (() -> Unit)? = null, val ask: () -> Unit)
 
 class MainActivity : ComponentActivity() {
     private lateinit var controller: Controller
+    private lateinit var startup: Startup
     private var missing by mutableStateOf<List<Permit>>(emptyList())
     private val notifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         // Android stops asking after a second refusal; its settings page still works.
@@ -61,6 +64,8 @@ class MainActivity : ComponentActivity() {
         val clear = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         enableEdgeToEdge(clear, clear)
         controller = EyeRestApp.controller(this)
+        startup = EyeRestApp.startup(this)
+        startup.onOpened()
         KeepService.start(this)
         setContent { EyeRestTheme(controller.settings.theme) { Screen() } }
     }
@@ -71,7 +76,7 @@ class MainActivity : ComponentActivity() {
     }
 
     @SuppressLint("BatteryLife") // counting all day is the purpose of the app
-    private fun findMissing() = buildList {
+    private fun findMissing(): List<Permit> = buildList {
         val self = Uri.parse("package:$packageName")
         if (!SystemSettings.canDrawOverlays(this@MainActivity))
             add(Permit("Show breaks over other apps", "Needed for the break screen. Without it a break is only a notification.") {
@@ -83,14 +88,27 @@ class MainActivity : ComponentActivity() {
             add(Permit("Keep running in the background", "Otherwise Android may stop the counting, and breaks come late or not at all.") {
                 open(Intent(SystemSettings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, self))
             })
+        if (startup.restricted)
+            add(Permit("Allow background use", "The phone limits EyeRest in the background. In its battery settings, choose Unrestricted.", "Open settings") { open(startup.appPage()) })
+        if (controller.settings.startWithPhone && startup.needsUser) {
+            val title = if (startup.failed) "EyeRest did not start with your phone" else "Let EyeRest start with your phone"
+            val why = if (startup.failed) "After the last restart it only began when you opened it. " else "This phone stops apps from starting by themselves until you allow it. "
+            add(Permit(title, why + startup.maker.steps, "Open settings", { startup.confirm(); missing = findMissing() }) { open(*startup.pages().toTypedArray()) })
+        }
+        if (startup.mayLosePermissions)
+            add(Permit("Keep these permissions", "Android takes them back from apps you do not open for months. Turn off the switch about unused apps, near the end of the page.", "Open settings") {
+                open(startup.appPage())
+            })
     }
 
-    private fun open(intent: Intent) {
-        try {
-            startActivity(intent)
-        } catch (_: android.content.ActivityNotFoundException) {
-            startActivity(Intent(SystemSettings.ACTION_SETTINGS))
+    /** Opens the first page this phone has. */
+    private fun open(vararg pages: Intent) {
+        for (page in pages) try {
+            return startActivity(page)
+        } catch (_: ActivityNotFoundException) {
+        } catch (_: SecurityException) { // some makers keep their page to themselves
         }
+        startActivity(Intent(SystemSettings.ACTION_SETTINGS))
     }
 
     @SuppressLint("NewApi") // only offered from Android 13
@@ -134,7 +152,7 @@ class MainActivity : ComponentActivity() {
                             horizontalAlignment = Alignment.CenterHorizontally) {
                             Column(Modifier.widthIn(max = 1000.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                                 if (missing.isNotEmpty()) Permits()
-                                if (inSettings) SettingsScreen(draft, if (Build.VERSION.SDK_INT >= 33) ::addTile else null) {
+                                if (inSettings) SettingsScreen(draft, startup, if (Build.VERSION.SDK_INT >= 33) ::addTile else null) {
                                     message = if (controller.deleteHistory()) Message("History deleted.", false) else Message("The history could not be deleted. Try again.", true)
                                 } else Dashboard(controller, wide)
                             }
@@ -158,9 +176,11 @@ class MainActivity : ComponentActivity() {
             for (permit in missing) {
                 Text(permit.title, fontWeight = FontWeight.SemiBold)
                 Text(permit.why, color = p.muted, fontSize = 14.sp)
-                Action("Allow", Modifier.padding(top = 4.dp, bottom = 12.dp), onClick = permit.ask)
+                FlowRow(Modifier.padding(top = 4.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Action(permit.button, onClick = permit.ask)
+                    permit.done?.let { Action("I have done this", onClick = it) }
+                }
             }
-            Text("Some phones (Xiaomi, Samsung, Huawei, Oppo and others) also have their own battery settings. If breaks stop coming, allow EyeRest there too.", color = p.muted, fontSize = 13.sp)
         }
     }
 

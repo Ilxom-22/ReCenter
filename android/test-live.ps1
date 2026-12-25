@@ -1,4 +1,4 @@
-# Live checks on our own emulator (Android 14). Run after installing the debug build. -Part a to g.
+# Live checks on our own emulator (Android 14). Run after installing the debug build. -Part a to i.
 param([string]$Part = 'a')
 . "$PSScriptRoot\ui.ps1"
 function Other([string]$what) { Phone am start -n "$app/com.eyerest.app.OtherApp" --es do $what | Out-Null }
@@ -83,9 +83,8 @@ if ($Part -eq 'e') {
 }
 if ($Part -eq 'f') {
     # 11. After the phone restarts
-    Start-With -eye 1100 -InBackground; Start-Sleep 2; & $adb -s $serial reboot; Start-Sleep 12
-    [void](Wait-For { ((Phone getprop sys.boot_completed) -join '') -match '1' } 100); Phone wm dismiss-keyguard
-    $t = Wait-For { [bool]((Phone dumpsys activity services $app) -match 'isForeground=true') } 60; Check 'counts again after a restart' ([bool]$t) "after $([math]::Round($t,1)) s"
+    Start-With -eye 1100 -InBackground; Start-Sleep 2; Restart-Phone
+    $t = Wait-For { Test-Running } 60; Check 'counts again after a restart' ([bool]$t) "after $([math]::Round($t,1)) s"
     Start-Sleep 3; Check 'nothing recorded for the time off' (-not (Get-Breaks)) "$((Get-Breaks | ForEach-Object { Fmt $_ }) -join ', ')"
 }
 if ($Part -eq 'g') {
@@ -94,5 +93,25 @@ if ($Part -eq 'g') {
     Start-With -eye 100; Tap 'Move break'; $c = Wait-For { Test-Cover } 5
     Phone settings put system user_rotation 1; Start-Sleep 3; Shot landcover; $a = Test-Cover; Tap 'Skip'; Start-Sleep 1; $b = Test-Cover
     Check 'cover survives turning, and Skip works' ([bool]$c -and $a -and -not $b) "$(Fmt @(Get-Breaks)[-1])"; Phone settings put system user_rotation 0
+}
+if ($Part -eq 'h') {
+    # 13. The phone blocks the start, as some makers do: the app must notice and say so
+    Start-With -eye 100 -InBackground; Set-Receiver disable; Phone am force-stop $app; Save-Phone; Restart-Phone; Start-Sleep 45
+    Check 'blocked: nothing runs after the restart' (-not (Test-Running))
+    [void](Wait-For { [double](((Phone cat /proc/uptime) -join '') -split ' ')[0] -gt 124 } 120)
+    Open-App; $x = Get-Texts; Shot blocked; Check 'dashboard says it did not start' ($x -contains 'EyeRest did not start with your phone') (($x -match 'did not start|Unrestricted') -join ' / ')
+    Phone cmd statusbar expand-notifications; Start-Sleep 1; $x = Get-Texts; Phone cmd statusbar collapse; Check 'notification says so too' ([bool]($x -match 'may not start with the phone'))
+    Start-Sleep 1; Tap 'Open settings'; Start-Sleep 2; $x = Get-Texts; Shot apppage; Check 'button opens the settings page' ([bool]($x -match 'Force stop'))
+    Phone input keyevent KEYCODE_BACK; Start-Sleep 1; Tap 'I have done this'; Check 'done: the card goes away' (-not ((Get-Texts) -match 'did not start'))
+    Set-Receiver enable
+}
+if ($Part -eq 'i') {
+    # 14. The start message never comes, but the 15-minute job brings the app back
+    Start-With -eye 100 -InBackground; Set-Receiver disable; Save-Phone
+    try {
+        Restart-Phone; Start-Sleep 45; Check 'without the message nothing runs yet' (-not (Test-Running))
+        Phone cmd jobscheduler run -f $app 1 | Out-Null; $t = Wait-For { Test-Running } 15; Check 'the job starts it' ([bool]$t) "after $([math]::Round($t,1)) s"
+        Open-App; Tap 'Settings'; 1..6 | ForEach-Object { Phone input swipe 540 1900 540 500 150 }; Phone input swipe 540 900 540 1500 600; Start-Sleep 1; $x = Get-Texts; Shot worked; Check 'settings say it worked' ($x -contains 'Worked after the last restart')
+    } finally { Set-Receiver enable }
 }
 "errors:"; Phone logcat -d '*:E' | Select-String 'AndroidRuntime|E EyeRest' | Select-Object -First 12

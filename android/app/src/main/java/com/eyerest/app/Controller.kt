@@ -106,6 +106,7 @@ class Controller(private val context: Context) {
             return listOf("The settings could not be saved. Check that the phone's storage is not full.")
         }
         settings = value
+        ReviveJob.schedule(context, value.startWithPhone)
         act {
             engine.updateSettings(value)
             checkBusy()

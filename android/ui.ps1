@@ -15,7 +15,7 @@ function Get-Breaks { @(Read-Data events.jsonl | Where-Object { $_ -match '"kind
 function Fmt($b) { if ($b.kind -eq 'snooze') { "snooze:$($b.type)" } else { "$($b.type)/$($b.outcome)/$($b.source) $($b.elapsedSeconds) of $($b.lengthSeconds)" } }
 # Stops the app, writes its files and starts it again.
 function Start-With([int]$eye = 0, [int]$move = 0, [int]$long = 0, [hashtable]$settings = @{}, [string[]]$events = @(), [switch]$InBackground) {
-    Phone am force-stop $app
+    Phone am force-stop $app; Phone appops set $app AUTO_REVOKE_PERMISSIONS_IF_UNUSED ignore
     $s = [ordered]@{ eye = @{ enabled = $true; intervalSeconds = 1200; lengthSeconds = 10 }; move = @{ enabled = $true; intervalSeconds = 3600; lengthSeconds = 60 }; long = @{ enabled = $true; intervalSeconds = 9000; lengthSeconds = 300 } }
     foreach ($k in $settings.Keys) { $s[$k] = $settings[$k] }
     $state = @{ activeSeconds = @{ eye = $eye; move = $move; long = $long }; pauses = @{}; lastHeartbeat = ((Phone date '+%Y-%m-%dT%H:%M:%SZ' -u) -join '').Trim() }
@@ -27,5 +27,12 @@ function Start-With([int]$eye = 0, [int]$move = 0, [int]$long = 0, [hashtable]$s
     Phone am start -W -n "$app/com.eyerest.app.ui.MainActivity" | Out-Null
     if ($InBackground) { Phone input keyevent KEYCODE_HOME }
 }
+function Test-Running { [bool]((Phone dumpsys activity services $app) -match 'isForeground=true') }
+function Open-App { Phone am start -W -n "$app/com.eyerest.app.ui.MainActivity" | Out-Null; Start-Sleep 2 }
+function Set-Receiver([string]$what) { & $adb -s $serial root | Out-Null; Start-Sleep 3; Phone pm $what "$app/com.eyerest.app.StartReceiver" | Out-Null }
+# Android writes such changes to disk about 10 seconds later, and the test restart is abrupt.
+function Save-Phone { Start-Sleep 14; Phone sync }
+# The emulator can lose the permission to draw over other apps when it restarts.
+function Restart-Phone { & $adb -s $serial reboot; Start-Sleep 12; [void](Wait-For { ((Phone getprop sys.boot_completed) -join '') -match '1' } 100); Phone appops set $app SYSTEM_ALERT_WINDOW allow; Phone appops set $app AUTO_REVOKE_PERMISSIONS_IF_UNUSED ignore; Phone wm dismiss-keyguard }
 $script:results = @()
 function Check([string]$name, [bool]$ok, [string]$evidence = '') { "$(if ($ok) { 'PASS' } else { 'FAIL' }) | $name | $evidence" }

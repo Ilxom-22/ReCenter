@@ -9,6 +9,7 @@ import android.content.pm.ServiceInfo
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.IBinder
+import android.os.SystemClock
 import android.provider.Settings
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
@@ -20,25 +21,36 @@ class EyeRestApp : Application() {
     lateinit var controller: Controller
         private set
 
+    lateinit var startup: Startup
+        private set
+
     override fun onCreate() {
         super.onCreate()
+        startup = Startup(this)
         controller = Controller(this)
         controller.refreshLow()
     }
 
     companion object {
         fun controller(context: Context) = (context.applicationContext as EyeRestApp).controller
+        fun startup(context: Context) = (context.applicationContext as EyeRestApp).startup
     }
 }
 
 /** Keeps the app counting, with the notification Android asks for in return. */
 class KeepService : Service() {
     private lateinit var controller: Controller
-    private var shown: Pair<String, Boolean>? = null
+    private lateinit var startup: Startup
+    private var shown: Triple<String, String?, Boolean>? = null
+    private var problem: String? = null
+    private var problemAt = 0L
 
     override fun onCreate() {
         super.onCreate()
         controller = EyeRestApp.controller(this)
+        startup = EyeRestApp.startup(this)
+        problem = startup.problem(controller.settings.startWithPhone)
+        ReviveJob.schedule(this, controller.settings.startWithPhone)
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel(QUIET, "Countdown", NotificationManager.IMPORTANCE_LOW).apply {
             description = "The permanent, silent notification with the next break"
@@ -70,7 +82,12 @@ class KeepService : Service() {
 
     private fun update() {
         val manager = getSystemService(NotificationManager::class.java)
-        val now = Texts.notification(controller.snapshot) to paused()
+        val time = SystemClock.elapsedRealtime()
+        if (time - problemAt >= 10_000) { // permissions can be taken back at any time
+            problemAt = time
+            problem = startup.problem(controller.settings.startWithPhone)
+        }
+        val now = Triple(Texts.notification(controller.snapshot), problem, paused())
         if (now != shown) manager.notify(ID, build())
         alert(manager)
     }
@@ -91,8 +108,8 @@ class KeepService : Service() {
 
     private fun build(): Notification {
         val text = Texts.notification(controller.snapshot)
-        shown = text to paused()
-        return Notification.Builder(this, QUIET).setSmallIcon(R.drawable.ic_eye).setContentTitle(text)
+        shown = Triple(text, problem, paused())
+        return Notification.Builder(this, QUIET).setSmallIcon(R.drawable.ic_eye).setContentTitle(text).setContentText(problem)
             .setContentIntent(open()).setOngoing(true).setShowWhen(false).setCategory(Notification.CATEGORY_SERVICE)
             .addAction(action("Start break", BREAK))
             .addAction(if (paused()) action("Resume", RESUME) else action("Pause 30 min", PAUSE)).build()
@@ -127,6 +144,7 @@ class KeepService : Service() {
 class StartReceiver : BroadcastReceiver() {
     @SuppressLint("UnsafeProtectedBroadcastReceiver") // it does nothing but start our own service
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) EyeRestApp.startup(context).onStartedByPhone()
         if (EyeRestApp.controller(context).settings.startWithPhone) KeepService.start(context)
     }
 }
@@ -134,6 +152,8 @@ class StartReceiver : BroadcastReceiver() {
 /** The phone's version of the desktop's keyboard shortcut. */
 class BreakTile : TileService() {
     override fun onStartListening() {
+        // Another chance to come back, if the phone has stopped the app.
+        if (EyeRestApp.controller(this).settings.startWithPhone) KeepService.start(this)
         qsTile?.apply {
             state = Tile.STATE_INACTIVE
             label = "Start break"

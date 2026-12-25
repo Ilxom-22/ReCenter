@@ -1,6 +1,6 @@
 # EyeRest for Android: requirements
 
-Status: **built 2026-12-24 (1.0)**. [../PRD.md](../PRD.md) stays the source of truth for the product. This document only says what differs on a phone or tablet. Items marked **[A]** are assumptions.
+Status: **built 2026-12-24 (1.0), start-up check 2026-12-25 (1.1)**. [../PRD.md](../PRD.md) stays the source of truth for the product. This document only says what differs on a phone or tablet. Items marked **[A]** are assumptions.
 
 No accounts, sync, adverts, telemetry or network access: the app does not even request the internet permission.
 
@@ -21,7 +21,7 @@ No accounts, sync, adverts, telemetry or network access: the app does not even r
 | Full-screen cover on every monitor | Cover drawn over all apps, with Snooze and Skip | See section 3 |
 | Keyboard block | Not needed; touches do not reach the app below | - |
 | Tray icon and menu | Permanent quiet notification: countdown, start break, pause or resume | Android requires it for an app that runs all day |
-| Start with Windows | Starts after the phone restarts | - |
+| Start with Windows | Starts after the phone restarts, see section 4 | - |
 | Smart mode: calls and meetings | Phone and internet calls (Meet, Zoom, WhatsApp and so on), microphone or camera in use | Works muted too: Android reports the call itself |
 | Smart mode: screen recording | **Only partly possible**: casting and external displays are detected; recording itself only from Android 15 | Older versions do not tell apps about it. The Android 15 part has not been tried on such a phone |
 | Smart mode: full-screen apps | Video, games and presentations that hide the system bars | - |
@@ -46,6 +46,10 @@ Asked for one at a time on first start, each with its reason. The app says what 
 | Display over other apps | The break screen | Breaks arrive only as a notification |
 | Notifications | The permanent notification | Countdown and buttons are not visible outside the app |
 | Unrestricted battery use | To keep counting all day | Breaks may come late |
+
+**Starting with the phone.** Many makers block it with their own Autostart switch, which Android gives no way to read (only Xiaomi's can be read, unofficially). So the app checks the result: it remembers in which restart the phone started it. If it was not started, the dashboard and the notification say so, with that maker's steps and a button to the page. On makers known to block it, the card also shows once at first use. A job every 15 minutes is the second way to start, and brings the app back if the phone stopped it.
+
+Permissions are checked every 10 seconds while the app runs, and a lost one shows in the notification. The app also asks to be left out of Android's removal of permissions from apps that are not opened for months.
 
 It does not ask for the microphone, camera, contacts, phone, location or files. Full-screen apps and the open keyboard are noticed through an invisible window one pixel wide, which needs only the first permission.
 
