@@ -1,11 +1,11 @@
-# EyeRest
+# Recenter
 
 A small Windows tray app that reminds you to rest your eyes, move, and take longer breaks. Everything stays on this computer.
 
 ## Use it
 
-1. Put `dist\EyeRest.exe` somewhere permanent, then run it. No installation or .NET is needed.
-2. Closing the window keeps EyeRest running in the tray (it may be under the `^` arrow). Quit from the tray menu.
+1. Put `dist\Recenter.exe` somewhere permanent, then run it. No installation or .NET is needed.
+2. Closing the window keeps Recenter running in the tray (it may be under the `^` arrow). Quit from the tray menu.
 3. It starts with Windows by default. Turn that off in Settings. If you move the file, run it once from its new place.
 
 | Break | Default |
@@ -23,7 +23,7 @@ A small Windows tray app that reminds you to rest your eyes, move, and take long
 
 ## Your data
 
-`%LOCALAPPDATA%\EyeRest`: settings, current counters and history. Errors, if any, are in `errors.log`.
+`%LOCALAPPDATA%\EyeRest` (the first name of the app): settings, current counters and history. Errors, if any, are in `errors.log`.
 
 To uninstall: turn off "Start with Windows", quit, then delete the `.exe` and that folder.
 
@@ -31,7 +31,7 @@ The Android version is in [android](android/README.md).
 
 ## Develop
 
-`PRD.md` holds the requirements and `CONTRIBUTING.md` the commands. `build.ps1` creates `dist\EyeRest.exe`.
+`PRD.md` holds the requirements and `CONTRIBUTING.md` the commands. `build.ps1` creates `dist\Recenter.exe`.
 `spec/scenarios` describes the timing rules as data, for the planned Android version to reuse.
 
-To try it with fast time and separate data: `EyeRest.exe --data-dir C:\Temp\eyerest-test --speed 60`
+To try it with fast time and separate data: `Recenter.exe --data-dir C:\Temp\eyerest-test --speed 60`

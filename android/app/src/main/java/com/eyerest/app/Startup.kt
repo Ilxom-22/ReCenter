@@ -19,38 +19,39 @@ import androidx.core.content.edit
 
 /** A phone maker's own switch that decides whether apps may start by themselves. Android has no common way to read or open it. */
 enum class Maker(private val names: String, val steps: String, val mustAllow: Boolean, vararg val pages: String) {
-    XIAOMI("xiaomi redmi poco blackshark", "Turn on Autostart for EyeRest. Then, in its battery settings, choose No restrictions.", true,
+    XIAOMI("xiaomi redmi poco blackshark", "Turn on Autostart for Recenter. Then, in its battery settings, choose No restrictions.", true,
         "com.miui.securitycenter/com.miui.permcenter.autostart.AutoStartManagementActivity"),
-    OPPO("oppo realme oneplus", "Turn on Auto launch for EyeRest. In its battery settings, also allow background activity.", true,
+    OPPO("oppo realme oneplus", "Turn on Auto launch for Recenter. In its battery settings, also allow background activity.", true,
         "com.oplus.safecenter/com.oplus.safecenter.startupapp.view.StartupAppListActivity",
         "com.coloros.safecenter/com.coloros.safecenter.startupapp.StartupAppListActivity",
         "com.coloros.safecenter/com.coloros.safecenter.permission.startup.StartupAppListActivity",
         "com.oneplus.security/com.oneplus.security.chainlaunch.view.ChainLaunchAppListActivity"),
-    VIVO("vivo iqoo", "Turn on Autostart for EyeRest. In its battery settings, also allow background use.", true,
+    VIVO("vivo iqoo", "Turn on Autostart for Recenter. In its battery settings, also allow background use.", true,
         "com.vivo.permissionmanager/com.vivo.permissionmanager.activity.BgStartUpManagerActivity",
         "com.iqoo.secure/com.iqoo.secure.ui.phoneoptimize.BgStartUpManager"),
-    HUAWEI("huawei", "In App launch, switch EyeRest to Manage manually and turn on all three switches.", true,
+    HUAWEI("huawei", "In App launch, switch Recenter to Manage manually and turn on all three switches.", true,
         "com.huawei.systemmanager/com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity",
         "com.huawei.systemmanager/com.huawei.systemmanager.optimize.process.ProtectActivity"),
-    HONOR("honor", "In App launch, switch EyeRest to Manage manually and turn on all three switches.", true,
+    HONOR("honor", "In App launch, switch Recenter to Manage manually and turn on all three switches.", true,
         "com.hihonor.systemmanager/com.hihonor.systemmanager.startupmgr.ui.StartupNormalAppListActivity",
         "com.huawei.systemmanager/com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"),
-    TRANSSION("tecno infinix itel", "In Phone Master, open Auto-start management and allow EyeRest.", true),
-    SAMSUNG("samsung", "In Settings, Battery, Background usage limits, add EyeRest to Never sleeping apps.", false,
+    TRANSSION("tecno infinix itel", "In Phone Master, open Auto-start management and allow Recenter.", true),
+    SAMSUNG("samsung", "In Settings, Battery, Background usage limits, add Recenter to Never sleeping apps.", false,
         "com.samsung.android.lool/com.samsung.android.sm.battery.ui.BatteryActivity",
         "com.samsung.android.lool/com.samsung.android.sm.ui.battery.BatteryActivity"),
-    OTHER("", "In EyeRest's app settings, open Battery and choose Unrestricted. If the phone has an Autostart switch, turn it on.", false);
+    OTHER("", "In Recenter's app settings, open Battery and choose Unrestricted. If the phone has an Autostart switch, turn it on.", false);
 
     companion object {
         fun of(manufacturer: String) = manufacturer.trim().lowercase().substringBefore(' ').let { name -> entries.first { it == OTHER || name in it.names.split(' ') } }
     }
 }
 
-/** Finds out whether the phone really starts EyeRest by itself, and brings it back when it does not. */
+/** Finds out whether the phone really starts Recenter by itself, and brings it back when it does not. */
 class Startup(private val context: Context) {
     private val saved = context.getSharedPreferences("startup", Context.MODE_PRIVATE)
     private val boot = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, 0)
     private var opened = false
+    private var openedLate = false
     val maker = Maker.of(Build.MANUFACTURER)
 
     init {
@@ -60,12 +61,18 @@ class Startup(private val context: Context) {
 
     /** The phone started the app. Newer Android versions also say so late, once the user has opened it: that does not count. */
     fun onStartedByPhone() {
-        if (!opened) saved.edit { putInt(SEEN, boot) }
+        if (!openedLate) saved.edit { putInt(SEEN, boot) }
+    }
+
+    /** The job also runs while the app is already open, which says nothing about starting. */
+    fun onStartedByJob() {
+        if (!opened) onStartedByPhone()
     }
 
     /** Opening it right after a restart proves nothing: the phone's own start may still be on its way. */
     fun onOpened() {
-        if (SystemClock.elapsedRealtime() > GRACE) opened = true
+        opened = true
+        if (SystemClock.elapsedRealtime() > GRACE) openedLate = true
     }
 
     val worked get() = boot != 0 && saved.getInt(SEEN, 0) == boot
@@ -113,8 +120,8 @@ class Startup(private val context: Context) {
     /** What the notification says when breaks cannot work as they should. */
     fun problem(startWithPhone: Boolean) = when {
         !Settings.canDrawOverlays(context) -> "Breaks cannot cover the screen. Tap to allow it."
-        restricted -> "The phone limits EyeRest in the background. Tap to fix it."
-        startWithPhone && broken -> "EyeRest may not start with the phone. Tap to fix it."
+        restricted -> "The phone limits Recenter in the background. Tap to fix it."
+        startWithPhone && broken -> "Recenter may not start with the phone. Tap to fix it."
         else -> null
     }
 
@@ -132,10 +139,7 @@ class Startup(private val context: Context) {
 class ReviveJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
         val app = application as EyeRestApp
-        if (app.controller.settings.startWithPhone) {
-            app.startup.onStartedByPhone()
-            KeepService.start(this)
-        }
+        if (app.controller.settings.startWithPhone && KeepService.start(this)) app.startup.onStartedByJob()
         return false
     }
 

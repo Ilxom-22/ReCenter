@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "EyeRest"
+rootProject.name = "Recenter"
 include(":app")

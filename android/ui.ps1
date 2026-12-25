@@ -8,7 +8,7 @@ function Get-Texts { @(Get-Ui | ForEach-Object { $_.text; $_.'content-desc' } | 
 function Find-Center([string]$text) { $n = @(Get-Ui | Where-Object { $_.text -eq $text -or $_.'content-desc' -eq $text })[0]; if (-not $n) { return }; $m = [regex]::Matches($n.bounds, '\d+') | ForEach-Object { [int]$_.Value }; @([int](($m[0] + $m[2]) / 2), [int](($m[1] + $m[3]) / 2)) }
 function Tap([string]$text) { $c = Find-Center $text; if (-not $c) { "NOT FOUND: $text"; return }; Phone input tap $c[0] $c[1]; Start-Sleep -Milliseconds 500 }
 function Shot([string]$name) { Phone screencap -p /sdcard/s.png; & $adb -s $serial pull /sdcard/s.png "$shots\$name.png" 2>$null | Out-Null }
-function Test-Cover { [bool](Phone dumpsys window windows | Select-String 'EyeRest break\}') }
+function Test-Cover { [bool](Phone dumpsys window windows | Select-String 'Recenter break\}') }
 function Wait-For([scriptblock]$test, [double]$seconds) { $w = [Diagnostics.Stopwatch]::StartNew(); while ($w.Elapsed.TotalSeconds -lt $seconds) { if (& $test) { return $w.Elapsed.TotalSeconds }; Start-Sleep -Milliseconds 150 }; $null }
 function Read-Data([string]$file) { Phone run-as $app cat "files/data/$file" }
 function Get-Breaks { @(Read-Data events.jsonl | Where-Object { $_ -match '"kind":"(break|snooze)"' } | ForEach-Object { $_ | ConvertFrom-Json }) }
@@ -33,6 +33,6 @@ function Set-Receiver([string]$what) { & $adb -s $serial root | Out-Null; Start-
 # Android writes such changes to disk about 10 seconds later, and the test restart is abrupt.
 function Save-Phone { Start-Sleep 14; Phone sync }
 # The emulator can lose the permission to draw over other apps when it restarts.
-function Restart-Phone { & $adb -s $serial reboot; Start-Sleep 12; [void](Wait-For { ((Phone getprop sys.boot_completed) -join '') -match '1' } 100); Phone appops set $app SYSTEM_ALERT_WINDOW allow; Phone appops set $app AUTO_REVOKE_PERMISSIONS_IF_UNUSED ignore; Phone wm dismiss-keyguard }
+function Restart-Phone([switch]$NoCover) { & $adb -s $serial reboot; Start-Sleep 12; [void](Wait-For { ((Phone getprop sys.boot_completed) -join '') -match '1' } 100); if (-not $NoCover) { Phone appops set $app SYSTEM_ALERT_WINDOW allow }; Phone appops set $app AUTO_REVOKE_PERMISSIONS_IF_UNUSED ignore; Phone wm dismiss-keyguard }
 $script:results = @()
 function Check([string]$name, [bool]$ok, [string]$evidence = '') { "$(if ($ok) { 'PASS' } else { 'FAIL' }) | $name | $evidence" }

@@ -1,4 +1,4 @@
-# Working on EyeRest
+# Working on Recenter (called EyeRest in the code)
 
 Read PRD.md first; it is the source of truth. `src/EyeRest.Contracts` is the shared interface: do not edit it without the lead.
 

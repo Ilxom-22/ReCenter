@@ -57,7 +57,7 @@ class KeepService : Service() {
             setShowBadge(false)
         })
         manager.createNotificationChannel(NotificationChannel(ALERT, "Breaks without cover", NotificationManager.IMPORTANCE_HIGH).apply {
-            description = "Only used while EyeRest may not draw over other apps"
+            description = "Only used while Recenter may not draw over other apps"
             setSound(null, null) // the chime is played by the app
         })
         if (Build.VERSION.SDK_INT >= 34) startForeground(ID, build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE) else startForeground(ID, build())
@@ -131,11 +131,14 @@ class KeepService : Service() {
         private const val SKIP = "com.eyerest.app.SKIP"
         private const val SNOOZE = "com.eyerest.app.SNOOZE"
 
-        fun start(context: Context, action: String? = null) {
+        /** Returns whether Android allowed it. */
+        fun start(context: Context, action: String? = null): Boolean {
             try {
                 context.startForegroundService(Intent(context, KeepService::class.java).setAction(action))
+                return true
             } catch (e: IllegalStateException) {
-                Log.e("EyeRest", "Android refused to start the service", e)
+                Log.e("Recenter", "Android refused to start the service", e)
+                return false
             }
         }
     }
@@ -144,8 +147,8 @@ class KeepService : Service() {
 class StartReceiver : BroadcastReceiver() {
     @SuppressLint("UnsafeProtectedBroadcastReceiver") // it does nothing but start our own service
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) EyeRestApp.startup(context).onStartedByPhone()
-        if (EyeRestApp.controller(context).settings.startWithPhone) KeepService.start(context)
+        val started = EyeRestApp.controller(context).settings.startWithPhone && KeepService.start(context)
+        if (started && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) EyeRestApp.startup(context).onStartedByPhone()
     }
 }
 
@@ -162,5 +165,7 @@ class BreakTile : TileService() {
         }
     }
 
-    override fun onClick() = KeepService.start(this, KeepService.BREAK)
+    override fun onClick() {
+        KeepService.start(this, KeepService.BREAK)
+    }
 }

@@ -15,5 +15,5 @@ try {
     Stop-Process -Id $p.Id -Force; $sw = [Diagnostics.Stopwatch]::StartNew()
     while ($sw.ElapsedMilliseconds -lt 300) { Start-Sleep -Milliseconds 10 }
     $after = Owner
-    Check 'acc7 kill mid-break: cover gone, previous window back' ($during -match 'EyeRest' -and $after -eq $before -and -not [Diag]::IsWindow($c)) "before=[$before] during=[$during] after=[$after]"
+    Check 'acc7 kill mid-break: cover gone, previous window back' ($during -match 'Recenter' -and $after -eq $before -and -not [Diag]::IsWindow($c)) "before=[$before] during=[$during] after=[$after]"
 } finally { Stop-Test }

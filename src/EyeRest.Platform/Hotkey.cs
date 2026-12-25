@@ -15,7 +15,7 @@ public sealed class Hotkey : IShortcut
 
     public Hotkey()
     {
-        _window = new HwndSource(new HwndSourceParameters("EyeRest shortcut") { ParentWindow = HwndMessage, WindowStyle = 0 });
+        _window = new HwndSource(new HwndSourceParameters("Recenter shortcut") { ParentWindow = HwndMessage, WindowStyle = 0 });
         _window.AddHook((IntPtr _, int message, IntPtr _, IntPtr _, ref bool _) =>
         {
             if (message == WmHotkey) Pressed?.Invoke();

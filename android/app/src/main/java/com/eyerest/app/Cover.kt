@@ -31,7 +31,7 @@ import com.eyerest.app.ui.EyeRestTheme
 class Cover(private val context: Context, private val skip: () -> Unit, private val snooze: () -> Unit, private val onStuck: () -> Unit) {
     private val windows = context.getSystemService(WindowManager::class.java)
     private val main = Handler(Looper.getMainLooper())
-    private val failsafe = Handler(HandlerThread("EyeRest failsafe").apply { start() }.looper)
+    private val failsafe = Handler(HandlerThread("Recenter failsafe").apply { start() }.looper)
     private var window: Window? = null
     private var current by mutableStateOf<ActiveBreak?>(null)
 
@@ -57,7 +57,7 @@ class Cover(private val context: Context, private val skip: () -> Unit, private 
         val params = WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, flags, PixelFormat.OPAQUE)
         // The status bar stays visible: hiding it makes Android put its "Viewing full screen" hint over the cover.
-        params.title = "EyeRest break"
+        params.title = "Recenter break"
         if (Build.VERSION.SDK_INT >= 30) {
             params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
             params.fitInsetsTypes = 0
@@ -67,7 +67,7 @@ class Cover(private val context: Context, private val skip: () -> Unit, private 
         try {
             windows.addView(view, params)
         } catch (e: RuntimeException) {
-            Log.e("EyeRest", "cover", e)
+            Log.e("Recenter", "cover", e)
             view.shut()
             return
         }

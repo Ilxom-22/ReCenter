@@ -13,18 +13,27 @@ public sealed class AutostartTests : IDisposable
     [Fact]
     public void Set_writes_a_quoted_minimized_command_and_removes_it()
     {
-        var autostart = new Autostart(Scratch, @"C:\Some Folder\EyeRest.exe");
+        var autostart = new Autostart(Scratch, @"C:\Some Folder\Recenter.exe");
         Assert.False(autostart.IsEnabled);
 
         autostart.Set(true);
         Assert.True(autostart.IsEnabled);
         using (var key = Registry.CurrentUser.OpenSubKey(Scratch))
-            Assert.Equal("\"C:\\Some Folder\\EyeRest.exe\" --minimized", key!.GetValue("EyeRest"));
-        Assert.False(new Autostart(Scratch, @"C:\Elsewhere\EyeRest.exe").IsEnabled);
+            Assert.Equal("\"C:\\Some Folder\\Recenter.exe\" --minimized", key!.GetValue("Recenter"));
+        Assert.False(new Autostart(Scratch, @"C:\Elsewhere\Recenter.exe").IsEnabled);
 
         autostart.Set(false);
         autostart.Set(false);
         Assert.False(autostart.IsEnabled);
+    }
+
+    [Fact]
+    public void Entry_from_before_the_rename_is_removed()
+    {
+        using (var key = Registry.CurrentUser.CreateSubKey(Scratch)) key.SetValue("EyeRest", "old");
+        new Autostart(Scratch, @"C:\New\Recenter.exe").Set(true);
+        using var after = Registry.CurrentUser.OpenSubKey(Scratch);
+        Assert.Equal(["Recenter"], after!.GetValueNames());
     }
 }
 

@@ -2,7 +2,7 @@
 param()
 $ErrorActionPreference = 'Stop'
 $Root = (Resolve-Path "$PSScriptRoot\..\..").Path
-$Exe = if ($env:EYEREST_EXE) { $env:EYEREST_EXE } else { "$Root\.artifacts\live\bin\EyeRest.App\release\EyeRest.exe" }
+$Exe = if ($env:EYEREST_EXE) { $env:EYEREST_EXE } else { "$Root\.artifacts\live\bin\EyeRest.App\release\Recenter.exe" }
 $Out = "$Root\.artifacts\live\out"
 $env:DOTNET_ROOT = 'D:\Tools\dotnet'
 New-Item -ItemType Directory -Force $Out | Out-Null
@@ -111,8 +111,8 @@ function Wait-Until([scriptblock]$test, [double]$seconds = 10, [int]$pollMs = 50
     while ($sw.Elapsed.TotalSeconds -lt $seconds) { $v = & $test; if ($v) { return $v }; Start-Sleep -Milliseconds $pollMs }
     $null
 }
-function Main-Win($p, $seconds = 10) { Wait-Until { [W]::Windows($p.Id, 'EyeRest') | Select-Object -First 1 } $seconds }
-function Cover-Win($p) { [W]::Windows($p.Id, 'EyeRest break') | Select-Object -First 1 }
+function Main-Win($p, $seconds = 10) { Wait-Until { [W]::Windows($p.Id, 'Recenter') | Select-Object -First 1 } $seconds }
+function Cover-Win($p) { [W]::Windows($p.Id, 'Recenter break') | Select-Object -First 1 }
 function Wait-Cover($p, $seconds = 10) { Wait-Until { Cover-Win $p } $seconds 20 }
 function Wait-NoCover($p, $seconds = 15) { Wait-Until { -not (Cover-Win $p) } $seconds 20 }
 

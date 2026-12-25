@@ -26,7 +26,7 @@ internal sealed class KeyboardHook
     public static KeyboardHook Start(TimeSpan lifetime)
     {
         var hook = new KeyboardHook(lifetime);
-        new Thread(hook.Run) { IsBackground = true, Name = "EyeRest keyboard block", Priority = ThreadPriority.Highest }.Start();
+        new Thread(hook.Run) { IsBackground = true, Name = "Recenter keyboard block", Priority = ThreadPriority.Highest }.Start();
         hook._ready.Wait(TimeSpan.FromSeconds(2));
         return hook;
     }

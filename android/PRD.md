@@ -1,6 +1,6 @@
-# EyeRest for Android: requirements
+# Recenter for Android: requirements
 
-Status: **built 2026-12-24 (1.0), start-up check 2026-12-25 (1.1)**. [../PRD.md](../PRD.md) stays the source of truth for the product. This document only says what differs on a phone or tablet. Items marked **[A]** are assumptions.
+Status: **built 2026-12-24 (1.0), start-up check (1.1) and new name (1.2) 2026-12-25**. [../PRD.md](../PRD.md) stays the source of truth for the product. This document only says what differs on a phone or tablet. Items marked **[A]** are assumptions.
 
 No accounts, sync, adverts, telemetry or network access: the app does not even request the internet permission.
 
@@ -58,7 +58,7 @@ It does not ask for the microphone, camera, contacts, phone, location or files. 
 - Kotlin and Jetpack Compose; no other libraries in the app. Android 8.0 (API 26) and later **[A]**.
 - One module; the package `engine` holds the rules, statistics, time texts and storage formats without any Android code. The engine never reads a clock, as on the desktop.
 - One foreground service owns the engine and ticks about once a second only while the screen is on.
-- Lives in `android/` of this repository. Result: one signed `EyeRest.apk`, installed by hand; no Play Store.
+- Lives in `android/` of this repository. Result: one signed `Recenter.apk`, installed by hand; no Play Store.
 - Tests write the data files of the debug build, which is a separate app (`com.eyerest.app.debug`) with a stand-in for other apps.
 
 **Targets:** under 2% of the battery a day, and no work while the screen is off.

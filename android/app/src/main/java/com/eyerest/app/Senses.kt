@@ -72,7 +72,7 @@ class Senses(private val context: Context) {
             WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
         val params = WindowManager.LayoutParams(1, WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, flags, PixelFormat.TRANSPARENT)
         params.gravity = android.view.Gravity.START or android.view.Gravity.TOP
-        params.title = "EyeRest probe"
+        params.title = "Recenter probe"
         @Suppress("DEPRECATION")
         params.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
         if (Build.VERSION.SDK_INT >= 30) params.fitInsetsTypes = 0

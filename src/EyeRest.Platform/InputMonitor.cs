@@ -15,7 +15,7 @@ public sealed class InputMonitor : IInputMonitor
 
     public InputMonitor()
     {
-        _window = new HwndSource(new HwndSourceParameters("EyeRest input") { ParentWindow = HwndMessage, WindowStyle = 0 });
+        _window = new HwndSource(new HwndSourceParameters("Recenter input") { ParentWindow = HwndMessage, WindowStyle = 0 });
         _window.AddHook((IntPtr _, int message, IntPtr _, IntPtr _, ref bool _) =>
         {
             if (message == WmInput) _lastKey = Environment.TickCount64;

@@ -89,9 +89,9 @@ class MainActivity : ComponentActivity() {
                 open(Intent(SystemSettings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, self))
             })
         if (startup.restricted)
-            add(Permit("Allow background use", "The phone limits EyeRest in the background. In its battery settings, choose Unrestricted.", "Open settings") { open(startup.appPage()) })
+            add(Permit("Allow background use", "The phone limits Recenter in the background. In its battery settings, choose Unrestricted.", "Open settings") { open(startup.appPage()) })
         if (controller.settings.startWithPhone && startup.needsUser) {
-            val title = if (startup.failed) "EyeRest did not start with your phone" else "Let EyeRest start with your phone"
+            val title = if (startup.failed) "Recenter did not start with your phone" else "Let Recenter start with your phone"
             val why = if (startup.failed) "After the last restart it only began when you opened it. " else "This phone stops apps from starting by themselves until you allow it. "
             add(Permit(title, why + startup.maker.steps, "Open settings", { startup.confirm(); missing = findMissing() }) { open(*startup.pages().toTypedArray()) })
         }
@@ -139,7 +139,7 @@ class MainActivity : ComponentActivity() {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             Row(Modifier.fillMaxWidth().padding(16.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("EYEREST", color = p.muted, fontSize = 12.sp)
+                    Text("RECENTER", color = p.muted, fontSize = 12.sp)
                     Text("Look up, stand up, rest", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
                 }
             }

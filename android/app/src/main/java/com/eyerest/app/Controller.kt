@@ -266,7 +266,7 @@ class Controller(private val context: Context) {
     }
 
     private companion object {
-        const val TAG = "EyeRest"
+        const val TAG = "Recenter"
         const val SAVE_EVERY = 30 * SECOND
         const val BUSY_EVERY = 3 * SECOND
         const val FROZEN_AFTER = 10 * SECOND

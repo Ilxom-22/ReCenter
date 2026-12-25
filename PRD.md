@@ -1,8 +1,8 @@
-# EyeRest: product requirements and build plan
+# Recenter: product requirements and build plan
 
-Status: **approved 2026-12-24**. "EyeRest" is a working name.
+Status: **approved 2026-12-24**. Named "Recenter" since 2026-12-25; code, repository, Android app ID and data folder keep the working name "EyeRest", so updates keep history and permissions.
 
-EyeRest is a minimal Windows tray app for one person. It interrupts long computer sessions with three kinds of break. It has no accounts, sync, telemetry or network access. An Android version follows later.
+Recenter is a minimal Windows tray app for one person. It interrupts long computer sessions with three kinds of break. It has no accounts, sync, telemetry or network access. An Android version follows later.
 
 Items marked **[A]** are assumptions the original request did not settle. Check these first.
 

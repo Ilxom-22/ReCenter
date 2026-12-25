@@ -1,4 +1,4 @@
-# Builds dist\EyeRest.exe: one self-contained file, no .NET needed to run it.
+# Builds dist\Recenter.exe: one self-contained file, no .NET needed to run it.
 # Not compressed on purpose: compression makes a smaller file but costs far more memory while running.
 $ErrorActionPreference = 'Stop'
 $env:DOTNET_ROOT = 'D:\Tools\dotnet'
@@ -9,10 +9,10 @@ if (-not (Test-Path $dotnet)) { $dotnet = 'dotnet' }
     -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
     -p:DebugType=none -p:SatelliteResourceLanguages=en --artifacts-path "$PSScriptRoot\.artifacts\pub" -v q
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
-$new = "$PSScriptRoot\.artifacts\pub\publish\EyeRest.App\release_win-x64\EyeRest.exe"
-$target = "$PSScriptRoot\dist\EyeRest.exe"
-if (Get-Process EyeRest -ErrorAction SilentlyContinue | Where-Object Path -eq $target) {
-    "Built. dist\EyeRest.exe is running, so it was not replaced. Run update.ps1 to switch to the new version."
+$new = "$PSScriptRoot\.artifacts\pub\publish\EyeRest.App\release_win-x64\Recenter.exe"
+$target = "$PSScriptRoot\dist\Recenter.exe"
+if (Get-Process Recenter -ErrorAction SilentlyContinue | Where-Object Path -eq $target) {
+    "Built. dist\Recenter.exe is running, so it was not replaced. Run update.ps1 to switch to the new version."
     Get-Item $new | Select-Object FullName, Length
     exit 0
 }

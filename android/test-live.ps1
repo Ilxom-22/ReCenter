@@ -99,7 +99,7 @@ if ($Part -eq 'h') {
     Start-With -eye 100 -InBackground; Set-Receiver disable; Phone am force-stop $app; Save-Phone; Restart-Phone; Start-Sleep 45
     Check 'blocked: nothing runs after the restart' (-not (Test-Running))
     [void](Wait-For { [double](((Phone cat /proc/uptime) -join '') -split ' ')[0] -gt 124 } 120)
-    Open-App; $x = Get-Texts; Shot blocked; Check 'dashboard says it did not start' ($x -contains 'EyeRest did not start with your phone') (($x -match 'did not start|Unrestricted') -join ' / ')
+    Open-App; $x = Get-Texts; Shot blocked; Check 'dashboard says it did not start' ($x -contains 'Recenter did not start with your phone') (($x -match 'did not start|Unrestricted') -join ' / ')
     Phone cmd statusbar expand-notifications; Start-Sleep 1; $x = Get-Texts; Phone cmd statusbar collapse; Check 'notification says so too' ([bool]($x -match 'may not start with the phone'))
     Start-Sleep 1; Tap 'Open settings'; Start-Sleep 2; $x = Get-Texts; Shot apppage; Check 'button opens the settings page' ([bool]($x -match 'Force stop'))
     Phone input keyevent KEYCODE_BACK; Start-Sleep 1; Tap 'I have done this'; Check 'done: the card goes away' (-not ((Get-Texts) -match 'did not start'))
@@ -112,6 +112,11 @@ if ($Part -eq 'i') {
         Restart-Phone; Start-Sleep 45; Check 'without the message nothing runs yet' (-not (Test-Running))
         Phone cmd jobscheduler run -f $app 1 | Out-Null; $t = Wait-For { Test-Running } 15; Check 'the job starts it' ([bool]$t) "after $([math]::Round($t,1)) s"
         Open-App; Tap 'Settings'; 1..6 | ForEach-Object { Phone input swipe 540 1900 540 500 150 }; Phone input swipe 540 900 540 1500 600; Start-Sleep 1; $x = Get-Texts; Shot worked; Check 'settings say it worked' ($x -contains 'Worked after the last restart')
-    } finally { Set-Receiver enable }
+        # 15. Android refuses the job without the battery and cover permissions: that must not count as started
+        Phone am force-stop $app; Phone dumpsys deviceidle whitelist "-$app" | Out-Null; Phone run-as $app rm shared_prefs/startup.xml
+        Open-App; Phone input keyevent KEYCODE_HOME; Phone appops set $app SYSTEM_ALERT_WINDOW deny; Save-Phone; Restart-Phone -NoCover; Start-Sleep 40
+        Phone cmd jobscheduler run -f $app 1 | Out-Null; Start-Sleep 4; $x = (Phone run-as $app cat shared_prefs/startup.xml) -join ''
+        Check 'a refused start is not recorded as one' (-not (Test-Running) -and $x -match 'firstBoot' -and $x -notmatch 'startedInBoot') $x
+    } finally { Set-Receiver enable; Phone dumpsys deviceidle whitelist "+$app" | Out-Null; Phone appops set $app SYSTEM_ALERT_WINDOW allow }
 }
-"errors:"; Phone logcat -d '*:E' | Select-String 'AndroidRuntime|E EyeRest' | Select-Object -First 12
+"errors:"; Phone logcat -d '*:E' | Select-String 'AndroidRuntime|E Recenter' | Select-Object -First 12

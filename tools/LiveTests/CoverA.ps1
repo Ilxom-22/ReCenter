@@ -38,7 +38,7 @@ try {
         if ([W]::GetAncestor([W]::WindowFromPoint($pt), 2) -ne $c) { $miss += "$($xy[0]),$($xy[1])" }
     }
     Check 'all corners + taskbar point hit the cover' ($miss.Count -eq 0) "missed=[$($miss -join ' ')]"
-    Info 'threads during break' (([W]::ThreadNames($p.Id) | ?{ $_ -match 'EyeRest' }) -join ',')
+    Info 'threads during break' (([W]::ThreadNames($p.Id) | ?{ $_ -match 'Recenter' }) -join ',')
     # --- keys ---
     Info 'control: Shift reaches system' (Send-Chord $p @(0xA0))
     foreach ($combo in @(@('Win', @(0x5B), $false), @('Win+D', @(0x5B, 0x44), $false), @('Alt+Tab', @(0xA4, 0x09), $false), @('Alt+Esc', @(0xA4, 0x1B), $false), @('Ctrl+Esc', @(0xA2, 0x1B), $false), @('Alt+F4', @(0xA4, 0x73), $false))) {
@@ -79,7 +79,7 @@ try {
     Check 'full completion recorded' ($b.Count -eq 1 -and $b[0].outcome -eq 'full' -and $b[0].source -eq 'scheduled') (($b | %{ Fmt-Break $_ }) -join ',')
     $st = Read-State $dir
     Info 'state.json 1 s after natural completion' (Fmt-State $st)
-    Info 'threads after break' (([W]::ThreadNames($p.Id) | ?{ $_ -match 'EyeRest' }) -join ',')
+    Info 'threads after break' (([W]::ThreadNames($p.Id) | ?{ $_ -match 'Recenter' }) -join ',')
     Info 'dummy log' (@(Get-Content $log) -join ' | ')
     # completion, then an abrupt kill: is the reset on disk?
     Stop-App $p

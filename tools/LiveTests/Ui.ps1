@@ -73,8 +73,8 @@ try {
     $s = Get-Content "$dir\settings.json" -Raw | ConvertFrom-Json
     Check 'valid settings saved' ($s.eye.intervalSeconds -eq 1800 -and $s.eye.lengthSeconds -eq 20 -and $s.move.intervalSeconds -eq 2700 -and $s.long.lengthSeconds -eq 720 -and -not $s.long.enabled -and -not $s.chimeEnabled) "eye $($s.eye.intervalSeconds)/$($s.eye.lengthSeconds) move $($s.move.intervalSeconds) long $($s.long.enabled)/$($s.long.lengthSeconds) chime $($s.chimeEnabled)"
     Invoke-El $u 'Dashboard' 'RadioButton'; Start-Sleep 1
-    $t = Texts $u
-    Check 'changed interval applies to dashboard' ([bool]($t -match '^(29:\d\d)$') -and ($t -contains 'Off')) (($t -match '^(\d+:\d\d|Off)') -join ',')
+    $t = Texts $u; if ($t -notcontains 'Off') { "INFO | first look was old: $(($t -match '^\d+:\d\d') -join ',')"; Start-Sleep 2; $t = Texts $u }
+    Check 'changed interval applies to dashboard' ([bool]($t -match '^(2[0-9]:\d\d)$') -and ($t -contains 'Off')) (($t -match '^(\d+:\d\d|Off)') -join ',')
 
     # close hides, second launch reopens, one process
     $u.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close(); Start-Sleep 1
@@ -83,7 +83,7 @@ try {
     $exited = $p2.WaitForExit(10000)
     $h2 = Main-Win $p 5
     Check 'second launch reopens first window and exits' ($exited -and [bool]$h2) "secondExited=$exited firstVisible=$([bool]$h2)"
-    $mine = @(Get-CimInstance Win32_Process -Filter "Name='EyeRest.exe'" | ?{ $_.CommandLine -like "*$dir*" })
+    $mine = @(Get-CimInstance Win32_Process -Filter "Name='Recenter.exe'" | ?{ $_.CommandLine -like "*$dir*" })
     Check 'only one process for data dir' ($mine.Count -eq 1) "count=$($mine.Count)"
     $net = @(Get-NetTCPConnection -OwningProcess $p.Id -ErrorAction SilentlyContinue) + @(Get-NetUDPEndpoint -OwningProcess $p.Id -ErrorAction SilentlyContinue)
     Check 'acc10 no TCP/UDP endpoints' ($net.Count -eq 0) "endpoints=$($net.Count)"

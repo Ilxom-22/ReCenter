@@ -2,7 +2,7 @@
 //   PlatformDemo overlay <outDir>    6 s eye break with screenshot, tray icon and chime
 //   PlatformDemo failsafe <outDir>   UI thread blocked past the failsafe
 //   PlatformDemo icon <outDir>       writes the tray icon only (no overlay)
-//   PlatformDemo ico <outDir>        writes EyeRest.ico, the exe icon (no overlay)
+//   PlatformDemo ico <outDir>        writes Recenter.ico, the exe icon (no overlay)
 //   PlatformDemo session             prints what the session query reports (no overlay)
 //   PlatformDemo away                5 s of AwayMonitor heartbeats (no overlay)
 using System.Diagnostics;
@@ -59,7 +59,7 @@ internal static class Program
                 bitmap.Save(stream, ImageFormat.Png);
                 return stream.ToArray();
             }).ToArray();
-            using var writer = new BinaryWriter(File.Create(Path.Combine(outDir, "EyeRest.ico")));
+            using var writer = new BinaryWriter(File.Create(Path.Combine(outDir, "Recenter.ico")));
             writer.Write((short)0); writer.Write((short)1); writer.Write((short)sizes.Length);
             var offset = 6 + 16 * sizes.Length;
             for (var i = 0; i < sizes.Length; i++)
