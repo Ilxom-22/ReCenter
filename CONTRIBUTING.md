@@ -1,13 +1,16 @@
 # Working on Recenter (called EyeRest in the code)
 
-Read PRD.md first; it is the source of truth. `src/EyeRest.Contracts` is the shared interface: do not edit it without the lead.
+Read PRD.md first; it is the source of truth. `src/EyeRest.Contracts` is the shared interface: discuss changes to it first.
 
-## Commands (Git Bash)
+## Commands
 
-    export PATH=/d/Resources/Tools/dotnet:$PATH DOTNET_ROOT='D:\Resources\Tools\dotnet' DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
+With the .NET 10 SDK on the PATH:
+
     dotnet build src/EyeRest.App
     dotnet test tests/EyeRest.Core.Tests
     dotnet test tests/EyeRest.Data.Tests
+    dotnet test tests/EyeRest.Platform.Tests
+    dotnet test tests/EyeRest.App.Tests
 
 When several people build at once, give each their own output: add `--artifacts-path .artifacts/<name>` to every
 dotnet command. Build only the project you need. Run independent test projects at the same time, but no more than

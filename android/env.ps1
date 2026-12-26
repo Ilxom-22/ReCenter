@@ -1,5 +1,6 @@
 # The Android tools in D:\android-tools are shared with other projects: temporary files, emulator and build process are our own.
-$tools = 'D:\android-tools'
+# Set RECENTER_ANDROID_TOOLS to use another folder. It needs jdk, sdk and gradle inside.
+$tools = if ($env:RECENTER_ANDROID_TOOLS) { $env:RECENTER_ANDROID_TOOLS } else { 'D:\android-tools' }
 $own = Join-Path (Split-Path $PSScriptRoot) '.artifacts\android'
 New-Item -ItemType Directory -Force "$own\tmp", "$own\avd" | Out-Null
 $env:JAVA_HOME = "$tools\jdk"
