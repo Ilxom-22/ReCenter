@@ -17,7 +17,7 @@ You need JDK 17 or later, Gradle 9.9 and the Android SDK that `app/build.gradle.
 gradle -p android :app:testDebugUnitTest :app:assembleDebug
 ```
 
-The scripts below expect the tools in one folder, `D:\android-tools` or the one named by `RECENTER_ANDROID_TOOLS`, with `jdk`, `sdk` and `gradle` inside.
+The scripts below expect the tools in one folder, `D:\Resources\Tools\android-tools` or the one named by `RECENTER_ANDROID_TOOLS`, with `jdk`, `sdk` and `gradle` inside.
 
 - `build.ps1` runs the tests and makes the signed `Recenter-<version>.apk`. It works offline, so Gradle must have downloaded the libraries before.
 - `release.jks` and `keystore.properties` are the signing key, made on the first build. They are not in git. Keep a copy: without them an update cannot replace the installed app.

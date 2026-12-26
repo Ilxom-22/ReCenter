@@ -1,4 +1,4 @@
-# Tests the app and builds the signed Recenter-<version>.apk with the tools in D:\android-tools.
+# Tests the app and builds the signed Recenter-<version>.apk with the tools in D:\Resources\Tools\android-tools.
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\env.ps1"
 # The key is made once and never leaves this computer. Updates must be signed with the same one, so keep a copy of both files.
