@@ -35,21 +35,27 @@ public sealed class BusyMonitor : IBusyMonitor
     private readonly Func<HashSet<string>> _running;
     private readonly Func<Meeting?> _onScreen;
     private readonly Func<string, bool> _isSounding;
+    private readonly Func<string?> _front;
     private Meeting? _meeting;
     private long _meetingSeen;
     private readonly Dictionary<string, string> _names = [];
     private bool _fullScreen;
+    private ChosenApp? _chosen;
 
-    public BusyMonitor() : this(Usage, ScreenState, CoveringApp, RunningApps, Meetings.OnScreen, Meetings.IsSounding) { }
+    public BusyMonitor() : this(Usage, ScreenState, CoveringApp, RunningApps, Meetings.OnScreen, Meetings.IsSounding, AppWindows.FrontApp) { }
 
     internal BusyMonitor(string usage, Func<int> screenState, Func<string?> coveringApp, Func<HashSet<string>> running,
-        Func<Meeting?> onScreen, Func<string, bool> isSounding) =>
-        (_usage, _screenState, _coveringApp, _running, _onScreen, _isSounding) =
-            (usage, screenState, coveringApp, running, onScreen, isSounding);
+        Func<Meeting?> onScreen, Func<string, bool> isSounding, Func<string?> front) =>
+        (_usage, _screenState, _coveringApp, _running, _onScreen, _isSounding, _front) =
+            (usage, screenState, coveringApp, running, onScreen, isSounding, front);
 
     public BusyStatus? Check(AppSettings settings, bool breakOnScreen)
     {
-        if (!breakOnScreen) _fullScreen = settings.HoldInFullScreen && IsFullScreen();
+        if (!breakOnScreen)
+        {
+            _fullScreen = settings.HoldInFullScreen && IsFullScreen();
+            _chosen = settings.HoldForApps.Count > 0 && _front() is { } front ? settings.HoldForApps.Find(a => a.Is(front)) : null;
+        }
         HashSet<string>? running = null;
         HashSet<string> Running() => running ??= _running();
 
@@ -66,8 +72,12 @@ public sealed class BusyMonitor : IBusyMonitor
             if (Running().Select(Recorders.GetValueOrDefault).FirstOrDefault(n => n is not null) is { } recorder)
                 return new(BusyReason.Recording, recorder);
         }
+        // Asked again, as the list may have changed while a break was shown.
+        if (_chosen is not null && settings.HoldForApps.Contains(_chosen)) return new(BusyReason.ChosenApp, _chosen.Name);
         return settings.HoldInFullScreen && _fullScreen ? new(BusyReason.FullScreen, null) : null;
     }
+
+    public IReadOnlyList<ChosenApp> OpenApps() => AppWindows.OpenApps(ProgramName);
 
     private Meeting? InMeeting()
     {
@@ -129,10 +139,7 @@ public sealed class BusyMonitor : IBusyMonitor
     private string ProgramName(string path)
     {
         if (_names.TryGetValue(path, out var known)) return known;
-        string? name = null;
-        try { name = FileVersionInfo.GetVersionInfo(path).FileDescription; }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { }
-        return _names[path] = string.IsNullOrWhiteSpace(name) ? Path.GetFileNameWithoutExtension(path) : name.Trim();
+        return _names[path] = ChosenApp.FromFile(path).Name;
     }
 
     private static int ScreenState() => Native.SHQueryUserNotificationState(out var state) == 0 ? state : 0;

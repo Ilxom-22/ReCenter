@@ -1,6 +1,10 @@
 package com.eyerest.app.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -8,15 +12,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import com.eyerest.app.AppWatch
 import com.eyerest.app.Texts
 import com.eyerest.app.Startup
 import com.eyerest.app.engine.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** A number of seconds being edited as text: plain seconds, or minutes that may be written h:mm. */
 class NumberDraft(private val stored: Int, private val inSeconds: Boolean) {
@@ -95,6 +104,7 @@ fun SettingsScreen(draft: SettingsDraft, startup: Startup, addTile: (() -> Unit)
         Toggle("In calls and meetings", o.holdDuringCalls, "Phone and internet calls, or an app using the microphone or camera") { draft.other = o.copy(holdDuringCalls = it) }
         Toggle("While recording the screen", o.holdDuringRecording, "Casting and other displays; recording itself only from Android 15") { draft.other = o.copy(holdDuringRecording = it) }
         Toggle("In full-screen apps", o.holdInFullScreen, "Video, games and presentations") { draft.other = o.copy(holdInFullScreen = it) }
+        ChosenApps(o.holdForApps) { draft.other = draft.other.copy(holdForApps = it) }
     }
     Card {
         Label("General")
@@ -127,6 +137,38 @@ fun SettingsScreen(draft: SettingsDraft, startup: Startup, addTile: (() -> Unit)
                 Action("Delete permanently", color = p.alarm) { asking = false; deleteHistory() }
             }
         }
+    }
+}
+
+@Composable
+private fun ChosenApps(chosen: Set<String>, onChange: (Set<String>) -> Unit) {
+    val p = LocalPalette.current
+    val context = LocalContext.current
+    var choosing by remember { mutableStateOf(false) }
+    val names = remember(chosen) { chosen.map { AppWatch.label(context, it) }.sortedBy { it.lowercase() } }
+    Text("While I am using these apps", Modifier.padding(top = 9.dp), fontWeight = FontWeight.SemiBold)
+    Text(if (names.isEmpty()) "None yet. Breaks wait while an app you choose is on screen." else names.joinToString(", "), color = p.muted, fontSize = 13.sp)
+    Action("Choose apps...", Modifier.padding(top = 8.dp)) { choosing = true }
+    if (choosing) AppPicker(chosen, onChange) { choosing = false }
+}
+
+@Composable
+private fun AppPicker(chosen: Set<String>, onChange: (Set<String>) -> Unit, close: () -> Unit) = Dialog(close) {
+    val p = LocalPalette.current
+    val context = LocalContext.current
+    var search by remember { mutableStateOf("") }
+    val apps by produceState<List<Pair<String, String>>?>(null) { value = withContext(Dispatchers.IO) { AppWatch.installed(context, chosen) } }
+    Column(Modifier.fillMaxWidth().fillMaxHeight(0.85f).background(p.surface, RoundedCornerShape(20.dp)).padding(18.dp)) {
+        Label("Apps that hold breaks back")
+        OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth().semantics { contentDescription = "Search apps" }, singleLine = true,
+            placeholder = { Text("Search", color = p.muted) },
+            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = p.accent, unfocusedBorderColor = p.edge, cursorColor = p.accent))
+        val found = apps?.filter { it.second.contains(search.trim(), ignoreCase = true) }
+        if (found.isNullOrEmpty()) Text(if (found == null) "Looking for apps..." else "No app found.", Modifier.weight(1f).padding(top = 12.dp), color = p.muted)
+        else LazyColumn(Modifier.weight(1f).padding(vertical = 8.dp)) {
+            items(found, { it.first }) { (id, name) -> Toggle(name, id in chosen) { onChange(if (it) chosen + id else chosen - id) } }
+        }
+        Action("Done", Modifier.align(Alignment.End), primary = true, onClick = close)
     }
 }
 

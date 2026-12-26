@@ -13,6 +13,7 @@ public sealed class DocumentStoreTests : TempStore
         StartWithWindows = false,
         LockCountsAsBreak = false,
         ChimeEnabled = false,
+        HoldForApps = [new("WINWORD", "Microsoft Word"), new("my_app", "Ünï")],
     };
 
     private static readonly EngineState State = new()

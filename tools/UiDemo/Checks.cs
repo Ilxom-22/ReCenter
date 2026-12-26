@@ -100,6 +100,19 @@ internal static class Checks
         Program.Press(w, "Save");
         Check("smart mode switches are saved", c.Settings is { HoldDuringCalls: false, HoldDuringRecording: false, HoldInFullScreen: false });
 
+        Program.Press(w, "Add an app...");
+        Program.Press(w, "Add my_app");
+        Program.Press(w, "Add Blender");
+        Check("an added app leaves the choices", !Program.Descendants<Button>(w).Any(b => System.Windows.Automation.AutomationProperties.GetName(b) == "Add Blender"));
+        Program.Press(w, "Save");
+        Check("chosen apps are saved", c.Settings.HoldForApps.SequenceEqual([new("my_app", "my_app"), new("blender", "Blender")]) && !Named("Save").IsEnabled);
+        Program.Press(w, "Remove my_app");
+        Check("removing enables save and leaves the saved list alone", Named("Save").IsEnabled && c.Settings.HoldForApps.Count == 2);
+        Program.Press(w, "Cancel");
+        Program.Press(w, "Remove my_app");
+        Program.Press(w, "Save");
+        Check("removed app is saved", c.Settings.HoldForApps.Single().Process == "blender");
+
         Program.Press(w, "Delete all history...");
         Check("delete asks first", !c.Calls.Contains("delete"));
         Program.Press(w, "Delete permanently");

@@ -66,6 +66,7 @@ internal sealed class FakeBusy : IBusyMonitor
     public int Checks;
     public bool SawBreak;
     public BusyStatus? Check(AppSettings settings, bool breakOnScreen) { Checks++; SawBreak = breakOnScreen; return Status; }
+    public IReadOnlyList<ChosenApp> OpenApps() => [];
 }
 
 internal sealed class FakeInput : IInputMonitor

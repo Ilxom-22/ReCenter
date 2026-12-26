@@ -73,13 +73,14 @@ These rules are the heart of the product. The engine must follow them exactly.
 
 **T11. Clock changes.** Durations use a monotonic clock. Time zone, daylight saving and manual clock changes must not trigger, lose or invent breaks. Wall-clock time is used only for timestamps, day boundaries and pause end times. Known limit: "rest of today" can end an hour off if it is chosen on a day before that day's daylight-saving change.
 
-**T12. Smart mode.** While the user is busy, active time counts as usual but no scheduled break is shown and no chime plays. Busy means any of these, each with its own setting (all on by default):
+**T12. Smart mode.** While the user is busy, active time counts as usual but no scheduled break is shown and no chime plays. Busy means any of these, each with its own setting (all on by default, the list of apps empty):
 
 | Setting | Detected by |
 |---|---|
 | In calls and meetings | a Google Meet, Zoom or Teams meeting window is open (recognised by its title), or an app is using the microphone or camera, as noted by Windows. When a meeting in a browser tab goes out of view, it still counts while that browser keeps playing sound, for at most an hour |
 | While recording the screen | an app is capturing the screen, as noted by Windows, or a known recorder (such as OBS) is open |
 | In full-screen apps | Windows reports a full-screen app, game or presentation. Remote Desktop and virtual machines do not count, because people work in them full screen |
+| While I am using these apps | the window in front belongs to a program the user chose, recognised by its file name (without .exe). Chosen from the programs open now or by file. File Explorer is not offered, because the desktop belongs to it. Websites cannot be chosen |
 
 - A due break waits. Once 30 s have passed without being busy, the largest due break appears (T3). Shorter gaps change nothing.
 - If the user becomes busy during a scheduled break, it closes, is not recorded, and stays due. A manual break stays, and can be started while busy.
@@ -129,7 +130,7 @@ Layout: a header with the title and a Dashboard / Settings pill group; a large n
 
 ### 3.3 Settings
 
-One page of cards: one per break type showing the current values, presets and a custom box, then smart mode (T12), general switches and data. Save and Cancel stay visible at the bottom. Enabled, interval and length per type; start with Windows (on); screen lock counts as a break (on); chime (on); wait while typing (on, T13); pause music and video (on, T15); colour theme (Violet); keyboard shortcut that starts the next break from any app (Ctrl+Alt+R, Ctrl+Alt+E, Ctrl+Shift+F9 or off; one that another app uses is refused); reset to defaults; delete all history (with confirmation).
+One page of cards: one per break type showing the current values, presets and a custom box, then smart mode (T12, with the list of apps that hold breaks back), general switches and data. Save and Cancel stay visible at the bottom. Enabled, interval and length per type; start with Windows (on); screen lock counts as a break (on); chime (on); wait while typing (on, T13); pause music and video (on, T15); colour theme (Violet); keyboard shortcut that starts the next break from any app (Ctrl+Alt+R, Ctrl+Alt+E, Ctrl+Shift+F9 or off; one that another app uses is refused); reset to defaults; delete all history (with confirmation).
 
 Saving shows a toast at the bottom of the page: "Settings saved." for 4 s, or why they were not saved for 10 s. It can be dismissed and is read out by screen readers. After a failure the reason also stays beside the Save button.
 

@@ -49,6 +49,8 @@ internal sealed class FakeController : IAppController
 
     public bool DeleteHistory() { Calls.Add("delete"); return true; }
 
+    public IReadOnlyList<ChosenApp> OpenApps() => [new("blender", "Blender"), new("WINWORD", "Microsoft Word"), new("my_app", "my_app")];
+
     public void Quit() => Calls.Add("quit");
 
     /// <summary>Made-up history run through the real calculator, always the same.</summary>

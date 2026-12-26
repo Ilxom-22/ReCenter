@@ -40,6 +40,7 @@ object Texts {
             Busy.MICROPHONE -> "an app is using the microphone"
             Busy.CAMERA -> "an app is using the camera"
             Busy.RECORDING -> "the screen is being recorded, cast or shown on another display"
+            Busy.CHOSEN_APP -> "you are using one of your chosen apps"
             Busy.FULL_SCREEN -> "an app is full screen"
         }
         "Smart mode: $why. Time still counts, and breaks wait until you are done."

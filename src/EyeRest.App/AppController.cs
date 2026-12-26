@@ -107,6 +107,7 @@ public sealed class AppController : IAppController
     public void StartBreak(BreakType type) => Do(() => _engine.StartBreak(type, _clock.Now));
     public void Pause(BreakType? type, PauseKind kind) => Do(() => _engine.Pause(type, kind, _clock.Now));
     public void Resume(BreakType? type) => Do(() => _engine.Resume(type, _clock.Now));
+    public IReadOnlyList<ChosenApp> OpenApps() => _busyMonitor.OpenApps();
     public void Quit() => QuitRequested?.Invoke();
 
     public IReadOnlyList<string> ApplySettings(AppSettings settings)

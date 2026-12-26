@@ -10,6 +10,7 @@ internal static class Native
     public const int SwHide = 0, SwRestore = 9, DwmwaCloak = 13;
     public const int WhKeyboardLl = 13, WmQuit = 0x12, WmDpiChanged = 0x2E0, WmPowerBroadcast = 0x218;
     public const int WmKeyDown = 0x100, WmSysKeyDown = 0x104, LlkhfAltDown = 0x20;
+    public const uint ProcessQueryLimitedInformation = 0x1000;
     public static readonly IntPtr HwndTopmost = -1;
 
     [StructLayout(LayoutKind.Sequential)]
@@ -36,6 +37,11 @@ internal static class Native
     [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] public static extern IntPtr SetWindowLongPtr(IntPtr hwnd, int index, IntPtr value);
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hwnd, int command);
     [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr hwnd, int command);
+    [DllImport("user32.dll")] public static extern bool EnumChildWindows(IntPtr parent, WindowEnumProc callback, IntPtr data);
+    [DllImport("kernel32.dll")] public static extern IntPtr OpenProcess(uint access, bool inherit, uint id);
+    [DllImport("kernel32.dll")] public static extern bool CloseHandle(IntPtr handle);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, EntryPoint = "QueryFullProcessImageNameW")]
+    public static extern bool QueryFullProcessImageName(IntPtr process, uint flags, System.Text.StringBuilder path, ref int size);
     [DllImport("user32.dll")] public static extern bool EnumWindows(WindowEnumProc callback, IntPtr data);
     [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "GetWindowTextW")]
     public static extern int GetWindowText(IntPtr hwnd, System.Text.StringBuilder text, int size);

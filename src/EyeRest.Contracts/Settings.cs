@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace EyeRest.Contracts;
 
 /// <summary>Ordered by size: a larger value covers every smaller one (PRD T3, T4).</summary>
@@ -7,6 +9,28 @@ public sealed record BreakTypeSettings(bool Enabled, int IntervalSeconds, int Le
 
 /// <summary>Starts the next break from any app. The numbers never change: they are only names in settings.json.</summary>
 public enum BreakShortcut { None, CtrlAltR, CtrlAltE, CtrlShiftF9 }
+
+/// <summary>Process = the program's file name without ".exe"; it survives updates that move the program.</summary>
+public sealed record ChosenApp(string Process, string Name)
+{
+    public static ChosenApp FromFile(string path)
+    {
+        string? name = null;
+        try { name = FileVersionInfo.GetVersionInfo(path).FileDescription; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { }
+        var process = Path.GetFileNameWithoutExtension(path);
+        return new(process, string.IsNullOrWhiteSpace(name) ? process : name.Trim());
+    }
+
+    public bool Is(string? process) => string.Equals(Process, process, StringComparison.OrdinalIgnoreCase);
+}
+
+/// <summary>Equal when it holds the same apps in the same order, so that settings can be compared.</summary>
+public sealed class ChosenApps : List<ChosenApp>
+{
+    public override bool Equals(object? obj) => obj is ChosenApps other && this.SequenceEqual(other);
+    public override int GetHashCode() => Count;
+}
 
 public enum ColorTheme { Violet, Ocean, Forest, Rose, Amber, Graphite }
 
@@ -26,6 +50,8 @@ public sealed record AppSettings
     public bool HoldDuringCalls { get; init; } = true;
     public bool HoldDuringRecording { get; init; } = true;
     public bool HoldInFullScreen { get; init; } = true;
+    /// <summary>Breaks also wait while one of these is in front.</summary>
+    public ChosenApps HoldForApps { get; init; } = [];
 
     public BreakTypeSettings For(BreakType type) => type switch
     {
@@ -47,6 +73,7 @@ public sealed record AppSettings
         Range("Long break length", Long.LengthSeconds, 5 * 60, 60 * 60);
         if (Eye.LengthSeconds >= Move.LengthSeconds) errors.Add("The eye break must be shorter than the move break.");
         if (Move.LengthSeconds >= Long.LengthSeconds) errors.Add("The move break must be shorter than the long break.");
+        if (HoldForApps.Any(a => a is null || string.IsNullOrWhiteSpace(a.Process) || a.Name is null)) errors.Add("The list of apps is damaged.");
         return errors;
 
         void Range(string name, int value, int min, int max, string? allowed = null)

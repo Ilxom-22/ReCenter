@@ -1,4 +1,4 @@
-# Live checks on our own emulator (Android 14). Run after installing the debug build. -Part a to i.
+# Live checks on our own emulator (Android 14). Run after installing the debug build. -Part a to k.
 param([string]$Part = 'a')
 . "$PSScriptRoot\ui.ps1"
 function Other([string]$what) { Phone am start -n "$app/com.eyerest.app.OtherApp" --es do $what | Out-Null }
@@ -118,5 +118,25 @@ if ($Part -eq 'i') {
         Phone cmd jobscheduler run -f $app 1 | Out-Null; Start-Sleep 4; $x = (Phone run-as $app cat shared_prefs/startup.xml) -join ''
         Check 'a refused start is not recorded as one' (-not (Test-Running) -and $x -match 'firstBoot' -and $x -notmatch 'startedInBoot') $x
     } finally { Set-Receiver enable; Phone dumpsys deviceidle whitelist "+$app" | Out-Null; Phone appops set $app SYSTEM_ALERT_WINDOW allow }
+}
+if ($Part -eq 'j') {
+    # 16. An app the user chose holds the break; needs Usage access. The stand-in shares our package, so the phone's own Settings app is used.
+    $chosen = 'com.android.settings'; Phone appops set $app GET_USAGE_STATS deny
+    Start-With -eye 100 -settings @{ holdForApps = @($chosen) }; Start-Sleep 1; $x = Get-Texts; Shot usage
+    Check 'asks for the permission once an app is chosen' ($x -contains 'See which app is open')
+    Phone appops set $app GET_USAGE_STATS allow
+    Start-With -eye 1194 -settings @{ holdForApps = @($chosen) }; $x = Get-Texts; Phone am start -a android.settings.SETTINGS | Out-Null; Start-Sleep 10
+    $held = -not (Test-Cover); Phone cmd statusbar expand-notifications; Start-Sleep 1; $n = (Get-Texts | Where-Object { $_ -match 'Smart|break' }) -join ' / '; Phone cmd statusbar collapse
+    Check 'chosen app holds the break' ($held -and $n -match 'waiting' -and $x -notcontains 'See which app is open') $n
+    Phone am force-stop $chosen; Phone input keyevent KEYCODE_HOME; $t = Wait-For { Test-Cover } 40; Check 'break follows about 30 s after' ($t -gt 24) "after $([math]::Round($t,1)) s"
+    Tap 'Skip'
+}
+if ($Part -eq 'k') {
+    # 17. Choosing apps in the settings
+    Phone appops set $app GET_USAGE_STATS allow
+    Start-With -eye 100; Tap 'Settings'; Start-Sleep 1; 1..3 | ForEach-Object { if (-not (Find-Center 'Choose apps...')) { Phone input swipe 540 1700 540 900 300; Start-Sleep 1 } }
+    Shot apps0; Tap 'Choose apps...'; Start-Sleep 3; Shot apps1; $c = Find-Center 'Search apps'; Phone input tap $c[0] $c[1]; Phone input text Setti; Phone input keyevent KEYCODE_BACK; Start-Sleep 1
+    Tap 'Settings'; Shot apps2; Tap 'Done'; Start-Sleep 1; Shot apps3; Tap 'Save'; Start-Sleep 1; $s = (Read-Data settings.json) -join '' | ConvertFrom-Json
+    Check 'chosen app is saved' (@($s.holdForApps) -contains 'com.android.settings') "$($s.holdForApps)"
 }
 "errors:"; Phone logcat -d '*:E' | Select-String 'AndroidRuntime|E Recenter' | Select-Object -First 12

@@ -1,5 +1,6 @@
 package com.eyerest.app.engine
 
+import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.File
@@ -115,6 +116,7 @@ class Store(private val folder: File) {
             put("holdDuringCalls", s.holdDuringCalls)
             put("holdDuringRecording", s.holdDuringRecording)
             put("holdInFullScreen", s.holdInFullScreen)
+            put("holdForApps", JSONArray(s.holdForApps))
         }
 
         fun readSettings(o: JSONObject): Settings {
@@ -125,6 +127,7 @@ class Store(private val folder: File) {
                 flag("startWithPhone"), flag("lockCountsAsBreak"), flag("chimeEnabled"), flag("waitWhileTyping"), flag("pauseMedia"),
                 if (o.has("theme")) o.enum("theme") else ColorTheme.VIOLET,
                 flag("holdDuringCalls"), flag("holdDuringRecording"), flag("holdInFullScreen"),
+                if (o.has("holdForApps")) o.getJSONArray("holdForApps").let { a -> (0 until a.length()).map(a::getString).toSet() } else emptySet(),
             )
         }
 

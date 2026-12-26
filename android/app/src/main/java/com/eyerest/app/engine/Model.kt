@@ -32,6 +32,8 @@ data class Settings(
     val holdDuringCalls: Boolean = true,
     val holdDuringRecording: Boolean = true,
     val holdInFullScreen: Boolean = true,
+    /** Package names. Breaks also wait while one of these apps is on screen. */
+    val holdForApps: Set<String> = emptySet(),
 ) {
     fun of(type: BreakType) = when (type) {
         BreakType.EYE -> eye

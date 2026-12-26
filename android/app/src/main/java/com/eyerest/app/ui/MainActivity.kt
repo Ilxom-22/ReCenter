@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.eyerest.app.AppWatch
 import com.eyerest.app.BreakTile
 import com.eyerest.app.Controller
 import com.eyerest.app.EyeRestApp
@@ -95,6 +96,10 @@ class MainActivity : ComponentActivity() {
             val why = if (startup.failed) "After the last restart it only began when you opened it. " else "This phone stops apps from starting by themselves until you allow it. "
             add(Permit(title, why + startup.maker.steps, "Open settings", { startup.confirm(); missing = findMissing() }) { open(*startup.pages().toTypedArray()) })
         }
+        if (controller.settings.holdForApps.isNotEmpty() && !AppWatch.isAllowed(this@MainActivity))
+            add(Permit("See which app is open", "Needed to hold breaks back in the apps you chose. Turn on Recenter in the list. It never leaves the phone.", "Open settings") {
+                open(Intent(SystemSettings.ACTION_USAGE_ACCESS_SETTINGS, self), Intent(SystemSettings.ACTION_USAGE_ACCESS_SETTINGS))
+            })
         if (startup.mayLosePermissions)
             add(Permit("Keep these permissions", "Android takes them back from apps you do not open for months. Turn off the switch about unused apps, near the end of the page.", "Open settings") {
                 open(startup.appPage())
@@ -133,6 +138,7 @@ class MainActivity : ComponentActivity() {
         fun save() {
             val errors = ArrayList<String>()
             draft.read(errors)?.let { errors += controller.apply(it) }
+            missing = findMissing()
             message = if (errors.isEmpty()) Message("Settings saved.", false) else Message("Settings were not saved.\n" + errors.joinToString("\n"), true)
         }
 

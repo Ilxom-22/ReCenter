@@ -19,6 +19,8 @@ public interface IAppController
     IReadOnlyList<string> ApplySettings(AppSettings settings);
     /// <summary>False when the history could not be deleted.</summary>
     bool DeleteHistory();
+    /// <summary>To choose from for <see cref="AppSettings.HoldForApps"/>.</summary>
+    IReadOnlyList<ChosenApp> OpenApps();
     void Quit();
 }
 
@@ -59,7 +61,7 @@ public interface ITrayIcon : IDisposable
     event Action? OpenRequested;
 }
 
-public enum BusyReason { Meeting, Microphone, Camera, Recording, FullScreen }
+public enum BusyReason { Meeting, Microphone, Camera, Recording, FullScreen, ChosenApp }
 
 /// <summary>App = display name of the program responsible, when known.</summary>
 public sealed record BusyStatus(BusyReason Reason, string? App);
@@ -68,8 +70,11 @@ public sealed record BusyStatus(BusyReason Reason, string? App);
 public interface IBusyMonitor
 {
     /// <summary>Looks only for what the settings ask for. Never throws.
-    /// Our own break screen is full screen too, so while one is shown the last full-screen answer is kept.</summary>
+    /// Our own break screen is full screen and in front, so while one is shown the last answers about those are kept.</summary>
     BusyStatus? Check(AppSettings settings, bool breakOnScreen);
+
+    /// <summary>Programs with a window open now, by name, without Recenter.</summary>
+    IReadOnlyList<ChosenApp> OpenApps();
 }
 
 public interface IAutostart

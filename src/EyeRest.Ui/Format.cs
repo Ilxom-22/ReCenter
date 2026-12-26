@@ -56,6 +56,7 @@ internal static class Format
             BusyReason.Microphone => $"{busy.App ?? "An app"} is using the microphone",
             BusyReason.Camera => $"{busy.App ?? "An app"} is using the camera",
             BusyReason.Recording => $"{busy.App ?? "An app"} is recording or sharing the screen",
+            BusyReason.ChosenApp => $"you are using {busy.App}",
             _ => "an app is full screen",
         };
         return $"Smart mode: {why}. Time still counts, and breaks wait until you are done.";

@@ -9,11 +9,12 @@ public sealed class BusyMonitorTests : IDisposable
     private readonly HashSet<string> _running = new(StringComparer.OrdinalIgnoreCase);
     private int _screen = 5;
     private string? _front;
+    private string? _inFront;
     private Meeting? _meeting;
     private bool _sound;
     private readonly BusyMonitor _monitor;
 
-    public BusyMonitorTests() => _monitor = new BusyMonitor(_root, () => _screen, () => _front, () => _running, () => _meeting, _ => _sound);
+    public BusyMonitorTests() => _monitor = new BusyMonitor(_root, () => _screen, () => _front, () => _running, () => _meeting, _ => _sound, () => _inFront);
 
     public void Dispose() => Registry.CurrentUser.DeleteSubKeyTree(_root, false);
 
@@ -111,6 +112,45 @@ public sealed class BusyMonitorTests : IDisposable
         (_screen, _front) = (state, front);
         Assert.Equal(busy ? BusyReason.FullScreen : null, Check()?.Reason);
         Assert.Null(Check(new AppSettings { HoldInFullScreen = false }));
+    }
+
+    [Fact]
+    public void Chosen_app_counts_while_it_is_in_front()
+    {
+        var word = new ChosenApp("WINWORD", "Microsoft Word");
+        var settings = new AppSettings { HoldForApps = [word] };
+        Assert.Null(Check(settings));
+        _inFront = "notepad";
+        Assert.Null(Check(settings));
+        _inFront = "winword";
+        Assert.Equal(new BusyStatus(BusyReason.ChosenApp, "Microsoft Word"), Check(settings));
+        Assert.Null(Check());
+        _inFront = null; // no window at all
+        Assert.Null(Check(settings));
+    }
+
+    [Fact]
+    public void Chosen_app_is_remembered_under_our_own_break_screen()
+    {
+        var settings = new AppSettings { HoldForApps = [new("blender", "Blender")] };
+        _inFront = "Recenter";
+        Assert.Null(Check(settings));
+        _inFront = "blender";
+        Assert.Null(Check(settings, onScreen: true));
+        Assert.NotNull(Check(settings));
+        _inFront = "Recenter";
+        Assert.NotNull(Check(settings, onScreen: true));
+        Assert.Null(Check(onScreen: true)); // taken off the list meanwhile
+        Assert.Null(Check(settings));
+    }
+
+    [Fact]
+    public void Lists_open_apps_of_this_computer()
+    {
+        var apps = new BusyMonitor().OpenApps();
+        Assert.All(apps, a => Assert.False(string.IsNullOrWhiteSpace(a.Process) || string.IsNullOrWhiteSpace(a.Name)));
+        Assert.DoesNotContain(apps, a => a.Is("explorer") || a.Is("ApplicationFrameHost"));
+        Assert.Equal(apps.Count, apps.Select(a => a.Process.ToLowerInvariant()).Distinct().Count());
     }
 
     [Fact]

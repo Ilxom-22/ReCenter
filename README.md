@@ -20,7 +20,7 @@ Every interval and length can be changed, and each type can be turned off.
 
 - **Full-screen breaks.** **Snooze** brings the break back in 5 minutes. **Skip** counts as a partial break from halfway on; before that it does not count.
 - **Time away counts.** Sleep and screen lock are credited as breaks, according to how long they last.
-- **Smart mode** holds breaks back during calls and meetings (Meet, Zoom, Teams, or microphone or camera in use), screen recording or sharing, and full-screen apps. A break that is due appears 30 seconds after you are done.
+- **Smart mode** holds breaks back during calls and meetings (Meet, Zoom, Teams, or microphone or camera in use), screen recording or sharing, full-screen apps, and any apps you choose yourself. A break that is due appears 30 seconds after you are done.
 - **Waits while you type** and pauses music and video during a break.
 - **Statistics** for today up to all time, with a goal of taking 60% of your breaks. Below that over 7 days, a warning appears and Skip has to be held down.
 - **Shortcut** (Ctrl+Alt+R) to start the next break from any app, pausing, chimes and six colour themes.

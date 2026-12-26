@@ -13,6 +13,7 @@ public partial class SettingsView : UserControl
     private IAppController _controller = null!;
     private AppSettings? _loaded;
     private bool _loading;
+    private ChosenApps _apps = [];
     private readonly DispatcherTimer _toastTimer = new();
 
     public SettingsView()
@@ -91,6 +92,8 @@ public partial class SettingsView : UserControl
         Calls.IsChecked = settings.HoldDuringCalls;
         Recording.IsChecked = settings.HoldDuringRecording;
         FullScreen.IsChecked = settings.HoldInFullScreen;
+        ShowApps(settings.HoldForApps);
+        ClosePicker();
         _loading = false;
     }
 
@@ -116,7 +119,89 @@ public partial class SettingsView : UserControl
             HoldDuringCalls = Calls.IsChecked == true,
             HoldDuringRecording = Recording.IsChecked == true,
             HoldInFullScreen = FullScreen.IsChecked == true,
+            HoldForApps = _apps,
         };
+    }
+
+    private void ShowApps(ChosenApps apps)
+    {
+        _apps = apps;
+        AppsNote.Text = apps.Count == 0 ? "None yet. Breaks wait while an app you add here is in front." : "Breaks wait while one of these is in front.";
+        Apps.Children.Clear();
+        foreach (var app in apps) Apps.Children.Add(AppButton(app.Name + "  \u00D7", "Remove " + app.Name, () => RemoveApp(app)));
+    }
+
+    private static Button AppButton(string text, string spoken, Action click)
+    {
+        // Text blocks, because a button reads "_" in a name as a shortcut key.
+        var button = new Button { Content = new TextBlock { Text = text } };
+        AutomationProperties.SetName(button, spoken);
+        button.Click += (_, _) => click();
+        return button;
+    }
+
+    // A new list each time: the old one may be the saved settings.
+    private void Add(ChosenApp app)
+    {
+        if (!_apps.Any(a => a.Is(app.Process))) ShowApps([.. _apps, app]);
+        ListOpenApps();
+        OnEdited();
+    }
+
+    private void RemoveApp(ChosenApp app)
+    {
+        ShowApps([.. _apps.Where(a => a != app)]);
+        if (AppPicker.IsVisible) ListOpenApps();
+        OnEdited();
+        (AddApp.IsVisible ? AddApp : PickerDone).Focus();
+    }
+
+    private void ListOpenApps()
+    {
+        OpenApps.Children.Clear();
+        foreach (var app in _controller.OpenApps().Where(o => !_apps.Any(a => a.Is(o.Process))))
+            OpenApps.Children.Add(AppButton(app.Name, "Add " + app.Name, () => { Add(app); PickerDone.Focus(); }));
+        PickerNote.Text = OpenApps.Children.Count == 0 ? "No other apps are open. Open the app and come back, or choose its program file."
+            : "Choose from the apps that are open now. To see another one here, open it first.";
+    }
+
+    private void OnAddApp(object sender, RoutedEventArgs e)
+    {
+        ListOpenApps();
+        AddApp.Visibility = Visibility.Collapsed;
+        AppPicker.Visibility = Visibility.Visible;
+        AppPicker.UpdateLayout();
+        AppPicker.BringIntoView();
+        PickerDone.Focus();
+    }
+
+    private void OnPickerDone(object sender, RoutedEventArgs e)
+    {
+        ClosePicker();
+        AddApp.Focus();
+    }
+
+    private void ClosePicker()
+    {
+        AppPicker.Visibility = Visibility.Collapsed;
+        AddApp.Visibility = Visibility.Visible;
+    }
+
+    private void OnBrowseApp(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Choose an app",
+            Filter = "Apps (*.exe;*.lnk)|*.exe;*.lnk",
+            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms),
+        };
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
+        if (!dialog.FileName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+        {
+            Say("That is not a program file. Open the app and choose it from the list instead.", true);
+            return;
+        }
+        Add(ChosenApp.FromFile(dialog.FileName));
     }
 
     private bool IsDirty() => Read([]) != _loaded;

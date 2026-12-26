@@ -24,7 +24,7 @@ class TextAndStoreTest {
 
     @Test fun everythingSurvivesSaving() {
         val store = Store(folder.root)
-        val settings = Settings(eye = TypeSettings(false, 1800, 20), theme = ColorTheme.ROSE, holdInFullScreen = false, chimeEnabled = false)
+        val settings = Settings(eye = TypeSettings(false, 1800, 20), theme = ColorTheme.ROSE, holdInFullScreen = false, chimeEnabled = false, holdForApps = setOf("com.a", "org.b"))
         val state = EngineState(mapOf(BreakType.EYE to 1.5, BreakType.LONG to 0.0), mapOf(BreakType.EYE to PauseState(null), BreakType.MOVE to PauseState(at)), at)
         val events = listOf(ActiveRecord(at, 60), BreakRecord(at, BreakType.MOVE, BreakOutcome.PARTIAL, BreakSource.AWAY, 200, 300), SnoozeRecord(at, BreakType.LONG))
         store.saveSettings(settings)
@@ -48,7 +48,7 @@ class TextAndStoreTest {
         store.append(SnoozeRecord(at.plusDays(1), BreakType.EYE)) // the file does not end with a new line
         val h = store.loadHistory()
         assertEquals(listOf(31, 10, BreakType.EYE), listOf((h[0] as ActiveRecord).seconds, (h[1] as BreakRecord).elapsedSeconds, (h[2] as SnoozeRecord).type))
-        file("settings.json", """{"eye":{"enabled":true,"intervalSeconds":1200,"lengthSeconds":10},"move":{"enabled":true,"intervalSeconds":3600,"lengthSeconds":60},"long":{"enabled":true,"intervalSeconds":9000,"lengthSeconds":300},"startWithWindows":true,"holdInFullScreen":false,"shortcut":"ctrlAltR"}""")
+        file("settings.json", """{"eye":{"enabled":true,"intervalSeconds":1200,"lengthSeconds":10},"move":{"enabled":true,"intervalSeconds":3600,"lengthSeconds":60},"long":{"enabled":true,"intervalSeconds":9000,"lengthSeconds":300},"startWithWindows":true,"holdInFullScreen":false,"holdForApps":[],"shortcut":"ctrlAltR"}""")
         assertEquals(Settings().copy(eye = TypeSettings(true, 1200, 10), move = TypeSettings(true, 3600, 60), long = TypeSettings(true, 9000, 300), holdInFullScreen = false), store.loadSettings())
     }
 

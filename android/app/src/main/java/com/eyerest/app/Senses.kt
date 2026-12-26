@@ -18,7 +18,7 @@ import android.view.WindowManager
 import com.eyerest.app.engine.Settings
 import java.util.function.Consumer
 
-enum class Busy { PHONE, CALL, MICROPHONE, CAMERA, RECORDING, FULL_SCREEN }
+enum class Busy { PHONE, CALL, MICROPHONE, CAMERA, RECORDING, CHOSEN_APP, FULL_SCREEN }
 
 /** Smart mode's senses and the typing check (T12, T13). Android only tells that something is in use, never what is said or shown. */
 class Senses(private val context: Context) {
@@ -27,7 +27,9 @@ class Senses(private val context: Context) {
     private val windows = context.getSystemService(WindowManager::class.java)
     private val camerasInUse = HashSet<String>()
     private var recorded = false
+    private val apps = AppWatch(context)
     private var fullScreen = false
+    private var shownApps = emptySet<String>()
     private var probe: Probe? = null
 
     /** The on-screen keyboard is open. */
@@ -48,10 +50,13 @@ class Senses(private val context: Context) {
         }
     }
 
-    /** coverShown: our own cover is full screen too, so the last answer is kept meanwhile. */
+    /** coverShown: our own cover is full screen too, so the last answers about the screen are kept meanwhile. */
     fun check(settings: Settings, coverShown: Boolean): Busy? {
         attachProbe()
-        if (!coverShown) fullScreen = probe?.barsHidden == true
+        if (!coverShown) {
+            fullScreen = probe?.barsHidden == true
+            shownApps = if (settings.holdForApps.isEmpty()) emptySet() else apps.onScreen()
+        }
         if (settings.holdDuringCalls) {
             when (audio.mode) {
                 AudioManager.MODE_IN_CALL, AudioManager.MODE_RINGTONE -> return Busy.PHONE
@@ -61,6 +66,7 @@ class Senses(private val context: Context) {
             if (camerasInUse.isNotEmpty()) return Busy.CAMERA
         }
         if (settings.holdDuringRecording && (recorded || displays.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION).isNotEmpty())) return Busy.RECORDING
+        if (settings.holdForApps.any { it in shownApps }) return Busy.CHOSEN_APP
         return if (settings.holdInFullScreen && fullScreen) Busy.FULL_SCREEN else null
     }
 
