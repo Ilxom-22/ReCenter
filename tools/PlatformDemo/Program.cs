@@ -238,6 +238,7 @@ internal static class Program
 
     private sealed class FakeController : IAppController
     {
+        public IReadOnlyList<ChosenApp> OpenApps() => [];
         public AppSettings Settings { get; } = new();
         public EngineSnapshot Snapshot { get; } = new(
             [new(BreakType.Eye, true, null, TimeSpan.FromMinutes(12))],
