@@ -11,7 +11,6 @@ import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.PowerManager
 import android.provider.Settings as SystemSettings
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -47,8 +46,8 @@ import kotlinx.coroutines.delay
 
 private class Message(val text: String, val error: Boolean)
 
-/** One thing the user has to allow, and why. [done] is for what the app cannot check itself. */
-private class Permit(val title: String, val why: String, val button: String = "Allow", val done: (() -> Unit)? = null, val ask: () -> Unit)
+/** One thing the user has to allow, and why. */
+private class Permit(val title: String, val why: String, val ask: () -> Unit)
 
 class MainActivity : ComponentActivity() {
     private lateinit var controller: Controller
@@ -57,7 +56,7 @@ class MainActivity : ComponentActivity() {
     private val notifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         // Android stops asking after a second refusal; its settings page still works.
         if (!granted && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS))
-            open(Intent(SystemSettings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(SystemSettings.EXTRA_APP_PACKAGE, packageName))
+            open(listOf(Intent(SystemSettings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(SystemSettings.EXTRA_APP_PACKAGE, packageName)))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -76,38 +75,27 @@ class MainActivity : ComponentActivity() {
         missing = findMissing()
     }
 
-    @SuppressLint("BatteryLife") // counting all day is the purpose of the app
     private fun findMissing(): List<Permit> = buildList {
         val self = Uri.parse("package:$packageName")
         if (!SystemSettings.canDrawOverlays(this@MainActivity))
             add(Permit("Show breaks over other apps", "Needed for the break screen. Without it a break is only a notification.") {
-                open(Intent(SystemSettings.ACTION_MANAGE_OVERLAY_PERMISSION, self))
+                open(listOf(Intent(SystemSettings.ACTION_MANAGE_OVERLAY_PERMISSION, self)))
             })
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             add(Permit("Show the countdown notification", "Silent. It has buttons to start a break or pause.") { notifications.launch(Manifest.permission.POST_NOTIFICATIONS) })
-        if (!getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName))
-            add(Permit("Keep running in the background", "Otherwise Android may stop the counting, and breaks come late or not at all.") {
-                open(Intent(SystemSettings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, self))
+        if (startup.needsBattery)
+            add(Permit("Keep running in the background", startup.batteryReason()) {
+                open(startup.batteryPages())
+                startup.onBatteryOpened()
             })
-        if (startup.restricted)
-            add(Permit("Allow background use", "The phone limits Recenter in the background. In its battery settings, choose Unrestricted.", "Open settings") { open(startup.appPage()) })
-        if (controller.settings.startWithPhone && startup.needsUser) {
-            val title = if (startup.failed) "Recenter did not start with your phone" else "Let Recenter start with your phone"
-            val why = if (startup.failed) "After the last restart it only began when you opened it. " else "This phone stops apps from starting by themselves until you allow it. "
-            add(Permit(title, why + startup.maker.steps, "Open settings", { startup.confirm(); missing = findMissing() }) { open(*startup.pages().toTypedArray()) })
-        }
         if (controller.settings.holdForApps.isNotEmpty() && !AppWatch.isAllowed(this@MainActivity))
-            add(Permit("See which app is open", "Needed to hold breaks back in the apps you chose. Turn on Recenter in the list. It never leaves the phone.", "Open settings") {
-                open(Intent(SystemSettings.ACTION_USAGE_ACCESS_SETTINGS, self), Intent(SystemSettings.ACTION_USAGE_ACCESS_SETTINGS))
-            })
-        if (startup.mayLosePermissions)
-            add(Permit("Keep these permissions", "Android takes them back from apps you do not open for months. Turn off the switch about unused apps, near the end of the page.", "Open settings") {
-                open(startup.appPage())
+            add(Permit("See which app is open", "Needed to hold breaks back in the apps you chose. It never leaves the phone.") {
+                open(listOf(Intent(SystemSettings.ACTION_USAGE_ACCESS_SETTINGS, self), Intent(SystemSettings.ACTION_USAGE_ACCESS_SETTINGS)))
             })
     }
 
     /** Opens the first page this phone has. */
-    private fun open(vararg pages: Intent) {
+    private fun open(pages: List<Intent>) {
         for (page in pages) try {
             return startActivity(page)
         } catch (_: ActivityNotFoundException) {
@@ -158,7 +146,7 @@ class MainActivity : ComponentActivity() {
                             horizontalAlignment = Alignment.CenterHorizontally) {
                             Column(Modifier.widthIn(max = 1000.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                                 if (missing.isNotEmpty()) Permits()
-                                if (inSettings) SettingsScreen(draft, startup, if (Build.VERSION.SDK_INT >= 33) ::addTile else null) {
+                                if (inSettings) SettingsScreen(draft, startup, ::open, if (Build.VERSION.SDK_INT >= 33) ::addTile else null) {
                                     message = if (controller.deleteHistory()) Message("History deleted.", false) else Message("The history could not be deleted. Try again.", true)
                                 } else Dashboard(controller, wide)
                             }
@@ -182,10 +170,7 @@ class MainActivity : ComponentActivity() {
             for (permit in missing) {
                 Text(permit.title, fontWeight = FontWeight.SemiBold)
                 Text(permit.why, color = p.muted, fontSize = 14.sp)
-                FlowRow(Modifier.padding(top = 4.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Action(permit.button, onClick = permit.ask)
-                    permit.done?.let { Action("I have done this", onClick = it) }
-                }
+                Action("Allow", Modifier.padding(top = 4.dp, bottom = 12.dp), onClick = permit.ask)
             }
         }
     }

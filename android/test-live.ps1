@@ -1,4 +1,4 @@
-# Live checks on our own emulator (Android 14). Run after installing the debug build. -Part a to k.
+# Live checks on our own emulator (Android 14). Run after installing the debug build. -Part a to l.
 param([string]$Part = 'a')
 . "$PSScriptRoot\ui.ps1"
 function Other([string]$what) { Phone am start -n "$app/com.eyerest.app.OtherApp" --es do $what | Out-Null }
@@ -99,10 +99,10 @@ if ($Part -eq 'h') {
     Start-With -eye 100 -InBackground; Set-Receiver disable; Phone am force-stop $app; Save-Phone; Restart-Phone; Start-Sleep 45
     Check 'blocked: nothing runs after the restart' (-not (Test-Running))
     [void](Wait-For { [double](((Phone cat /proc/uptime) -join '') -split ' ')[0] -gt 124 } 120)
-    Open-App; $x = Get-Texts; Shot blocked; Check 'dashboard says it did not start' ($x -contains 'Recenter did not start with your phone') (($x -match 'did not start|Unrestricted') -join ' / ')
+    Open-App; $x = Get-Texts; Shot blocked; Check 'no extra item in the card' (-not ($x -match 'start with your phone'))
     Phone cmd statusbar expand-notifications; Start-Sleep 1; $x = Get-Texts; Phone cmd statusbar collapse; Check 'notification says so too' ([bool]($x -match 'may not start with the phone'))
-    Start-Sleep 1; Tap 'Open settings'; Start-Sleep 2; $x = Get-Texts; Shot apppage; Check 'button opens the settings page' ([bool]($x -match 'Force stop'))
-    Phone input keyevent KEYCODE_BACK; Start-Sleep 1; Tap 'I have done this'; Check 'done: the card goes away' (-not ((Get-Texts) -match 'did not start'))
+    Start-Sleep 1; Tap 'Settings'; $x = Scroll-To 'Did not work after the last restart'; [void](Scroll-To 'Open settings: Starting with the phone'); Tap 'Open settings: Starting with the phone'; Start-Sleep 2; $y = Get-Texts; Shot apppage; Check 'settings say so, and the button opens the page' ($x -and [bool]($y -match 'Force stop'))
+    Phone input keyevent KEYCODE_BACK; Start-Sleep 12; Phone cmd statusbar expand-notifications; Start-Sleep 1; $x = Get-Texts; Phone cmd statusbar collapse; Check 'then the notification is quiet' (-not ($x -match 'may not start'))
     Set-Receiver enable
 }
 if ($Part -eq 'i') {
@@ -138,5 +138,27 @@ if ($Part -eq 'k') {
     Shot apps0; Tap 'Choose apps...'; Start-Sleep 3; Shot apps1; $c = Find-Center 'Search apps'; Phone input tap $c[0] $c[1]; Phone input text Setti; Phone input keyevent KEYCODE_BACK; Start-Sleep 1
     Tap 'Settings'; Shot apps2; Tap 'Done'; Start-Sleep 1; Shot apps3; Tap 'Save'; Start-Sleep 1; $s = (Read-Data settings.json) -join '' | ConvertFrom-Json
     Check 'chosen app is saved' (@($s.holdForApps) -contains 'com.android.settings') "$($s.holdForApps)"
+}
+if ($Part -eq 'l') {
+    # 18. The battery setting, on a Pixel and on phones whose own battery manager keeps undoing it (pretended)
+    function As-Maker([string]$maker) {
+        Phone am force-stop $app; Phone run-as $app rm -f shared_prefs/startup.xml
+        [IO.File]::WriteAllText("$own\startup.xml", "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><string name=`"maker`">$maker</string></map>")
+        & $adb -s $serial push "$own\startup.xml" /data/local/tmp/ 2>$null | Out-Null; Phone "run-as $app cp /data/local/tmp/startup.xml shared_prefs/startup.xml"
+    }
+    $item = 'Keep running in the background'
+    try {
+        As-Maker 'Google'; Phone dumpsys deviceidle whitelist "-$app" | Out-Null; Start-With -eye 100; $x = Get-Texts; Shot card
+        Check 'Pixel: one item, one Allow button' ($x -contains $item -and $x -contains 'Allow' -and -not ($x -match 'turned it off|I have done this|Keep these'))
+        Tap 'Allow'; Start-Sleep 2; $x = Get-Texts; Check 'Allow asks Android directly' ([bool]($x -match 'run in (the )?background')) (($x | Select-Object -First 4) -join ' / '); Tap 'Allow'; Start-Sleep 1; Check 'then the card is gone' (-not ((Get-Texts) -contains $item))
+        As-Maker 'vivo'; Start-With -eye 100; $a = -not ((Get-Texts) -contains $item)
+        Phone dumpsys deviceidle whitelist "-$app" | Out-Null; Phone input keyevent KEYCODE_HOME; Open-App; $x = Get-Texts; Shot vivo
+        Check 'vivo: says when the phone turned it off' ($a -and [bool]($x -match 'turned it off again.*Background power'))
+        Tap 'Allow'; Start-Sleep 2; $y = Get-Texts; Open-App; Check 'Allow opens the settings page, and it does not nag afterwards' ([bool]($y -match 'Force stop') -and -not ((Get-Texts) -contains $item))
+        Phone "run-as $app sh -c 'kill -9 `$(pidof $app)'"; Start-Sleep 4; Open-App; Check 'asks again once the phone has stopped the app' ((Get-Texts) -contains $item)
+        As-Maker 'Redmi'; Start-With -eye 100; $x = Get-Texts; Tap 'Allow'; Start-Sleep 2; $y = Get-Texts; Open-App
+        Check 'Redmi: No restrictions, then quiet' ([bool]($x -match 'No restrictions') -and [bool]($y -match 'Force stop') -and -not ((Get-Texts) -contains $item))
+        Tap 'Settings'; [void](Scroll-To 'Open settings: Unused apps'); Shot running; Check 'settings have the pages' ([bool](Find-Center 'Open settings: Battery'))
+    } finally { Phone run-as $app rm -f shared_prefs/startup.xml; Phone dumpsys deviceidle whitelist "+$app" | Out-Null }
 }
 "errors:"; Phone logcat -d '*:E' | Select-String 'AndroidRuntime|E Recenter' | Select-Object -First 12

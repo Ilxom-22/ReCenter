@@ -9,4 +9,8 @@ class MakerTest {
             "HONOR" to Maker.HONOR, "TECNO MOBILE LIMITED" to Maker.TRANSSION, "INFINIX" to Maker.TRANSSION, "samsung" to Maker.SAMSUNG, "Google" to Maker.OTHER, "" to Maker.OTHER)
         for ((name, maker) in names) assertEquals(name, maker, Maker.of(name))
     }
+
+    @Test fun `every page is a full component name`() {
+        for (page in Maker.entries.flatMap { it.autostartPages + it.batteryPages }) assertEquals(page, 1, page.count { it == '/' })
+    }
 }

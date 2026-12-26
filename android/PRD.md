@@ -49,9 +49,13 @@ Asked for one at a time on first start, each with its reason. The app says what 
 | Unrestricted battery use | To keep counting all day | Breaks may come late |
 | Usage access | Which app is on screen. Asked for only once an app has been chosen | Chosen apps do not hold breaks back |
 
-**Starting with the phone.** Many makers block it with their own Autostart switch, which Android gives no way to read (only Xiaomi's can be read, unofficially). So the app checks the result: it remembers in which restart the phone started it. If it was not started, the dashboard and the notification say so, with that maker's steps and a button to the page. On makers known to block it, the card also shows once at first use. A job every 15 minutes is the second way to start, and brings the app back if the phone stopped it.
+**Starting with the phone.** Many makers block it with their own Autostart switch, which Android gives no way to read (only Xiaomi's can be read, unofficially). So the app checks the result: it remembers in which restart the phone started it. If it was not started, the settings and the notification say so. The settings always have that maker's steps and a button to the page. A job every 15 minutes is the second way to start, and brings the app back if the phone stopped it.
 
-Permissions are checked every 10 seconds while the app runs, and a lost one shows in the notification. The app also asks to be left out of Android's removal of permissions from apps that are not opened for months.
+Permissions are checked every 10 seconds while the app runs, and a lost one shows in the notification.
+
+**The battery setting turns itself off.** Android's own cleaning up of unused apps does not touch "display over other apps" or the battery exemption; it covers other permissions, and puts an app to sleep after three months. But makers such as Xiaomi and Vivo run their own battery manager, which rewrites the exemption. No app can prevent that. So on those phones **Allow** opens the maker's own page (on others only once the exemption was undone), and after that the app does not ask again because of the exemption alone, only when Android reports that the phone stopped the app (Android 11 and later).
+
+The card on the dashboard stays simple: one line of reason and one **Allow** button per permission. Everything about phone makers is in the settings under "Keep Recenter running".
 
 It does not ask for the microphone, camera, contacts, phone, location or files. Full-screen apps and the open keyboard are noticed through an invisible window one pixel wide, which needs only the first permission.
 

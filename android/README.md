@@ -6,7 +6,7 @@ The phone version of Recenter. [PRD.md](PRD.md) says what differs from the deskt
 
 1. [Build](#develop) the app, then copy `Recenter-<version>.apk` to the phone and open it. Android asks to allow installing from that app; Play Protect may warn, because the app is not from the Play Store.
 2. Open Recenter and tap **Allow** for each item in the yellow card.
-3. Many phones (Xiaomi, Oppo, Realme, Vivo, Huawei, Honor, Tecno and others) have their own Autostart switch, usually off. The yellow card says where it is. Without it Recenter cannot start with the phone.
+3. Many phones (Xiaomi, Oppo, Realme, Vivo, Huawei, Honor, Tecno and others) have their own Autostart switch, usually off. Settings, Keep Recenter running, says where it is and opens it. Without it Recenter cannot start with the phone. Set **Battery** there too: on Xiaomi and Vivo phones Android's own setting does not last.
 4. Restart the phone once. Recenter tells you if it was not started.
 
 ## Develop

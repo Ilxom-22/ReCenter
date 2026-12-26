@@ -1,5 +1,6 @@
 package com.eyerest.app.ui
 
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -94,7 +95,7 @@ class SettingsDraft(val saved: Settings) {
 }
 
 @Composable
-fun SettingsScreen(draft: SettingsDraft, startup: Startup, addTile: (() -> Unit)?, deleteHistory: () -> Unit) {
+fun SettingsScreen(draft: SettingsDraft, startup: Startup, open: (List<Intent>) -> Unit, addTile: (() -> Unit)?, deleteHistory: () -> Unit) {
     val p = LocalPalette.current
     for (t in draft.types) TypeCard(t)
     val o = draft.other
@@ -113,6 +114,14 @@ fun SettingsScreen(draft: SettingsDraft, startup: Startup, addTile: (() -> Unit)
         Toggle("Chime when a break starts and ends", o.chimeEnabled, "As loud as notifications; silent mode silences it") { draft.other = o.copy(chimeEnabled = it) }
         Toggle("Wait while I am typing", o.waitWhileTyping, "While the keyboard is open, for at most a minute") { draft.other = o.copy(waitWhileTyping = it) }
         Toggle("Pause music and video", o.pauseMedia) { draft.other = o.copy(pauseMedia = it) }
+    }
+    Card {
+        Label("Keep Recenter running")
+        Text("Some phones stop apps to save battery. If breaks stop coming, check these.", color = p.muted)
+        Page("Battery", startup.maker.battery) { open(startup.ownBatteryPages()); startup.onBatteryOpened() }
+        Page("Starting with the phone", startup.maker.autostart) { open(startup.autostartPages()); startup.onAutostartOpened() }
+        if (startup.maySleep) Page("Unused apps", "Android puts apps to sleep that you do not open for three months. Turn off the switch about unused apps, near the end of the page.") { open(listOf(startup.appPage())) }
+        if (startup.maker.ownBattery) Text("Also lock Recenter in the list of recent apps, so that cleaning up does not close it.", Modifier.padding(top = 12.dp), color = p.muted, fontSize = 13.sp)
     }
     Card {
         Label("Colours")
@@ -138,6 +147,13 @@ fun SettingsScreen(draft: SettingsDraft, startup: Startup, addTile: (() -> Unit)
             }
         }
     }
+}
+
+@Composable
+private fun Page(title: String, steps: String, open: () -> Unit) {
+    Text(title, Modifier.padding(top = 12.dp), fontWeight = FontWeight.SemiBold)
+    Text(steps, color = LocalPalette.current.muted, fontSize = 13.sp)
+    Action("Open settings", Modifier.padding(top = 6.dp).semantics { contentDescription = "Open settings: $title" }, onClick = open)
 }
 
 @Composable

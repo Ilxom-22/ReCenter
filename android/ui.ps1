@@ -7,6 +7,7 @@ function Get-Ui { Phone uiautomator dump /sdcard/u.xml 2>$null | Out-Null; & $ad
 function Get-Texts { @(Get-Ui | ForEach-Object { $_.text; $_.'content-desc' } | Where-Object { $_ }) }
 function Find-Center([string]$text) { $n = @(Get-Ui | Where-Object { $_.text -eq $text -or $_.'content-desc' -eq $text })[0]; if (-not $n) { return }; $m = [regex]::Matches($n.bounds, '\d+') | ForEach-Object { [int]$_.Value }; @([int](($m[0] + $m[2]) / 2), [int](($m[1] + $m[3]) / 2)) }
 function Tap([string]$text) { $c = Find-Center $text; if (-not $c) { "NOT FOUND: $text"; return }; Phone input tap $c[0] $c[1]; Start-Sleep -Milliseconds 500 }
+function Scroll-To([string]$text) { foreach ($i in 1..9) { if (Find-Center $text) { return $true }; Phone input swipe 540 1700 540 1100 400; Start-Sleep -Milliseconds 700 }; $false }
 function Shot([string]$name) { Phone screencap -p /sdcard/s.png; & $adb -s $serial pull /sdcard/s.png "$shots\$name.png" 2>$null | Out-Null }
 function Test-Cover { [bool](Phone dumpsys window windows | Select-String 'Recenter break\}') }
 function Wait-For([scriptblock]$test, [double]$seconds) { $w = [Diagnostics.Stopwatch]::StartNew(); while ($w.Elapsed.TotalSeconds -lt $seconds) { if (& $test) { return $w.Elapsed.TotalSeconds }; Start-Sleep -Milliseconds 150 }; $null }
