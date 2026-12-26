@@ -72,3 +72,7 @@ For the phone version, see [android](android/README.md).
 The code still uses the first name, EyeRest. [PRD.md](PRD.md) holds the requirements and [CONTRIBUTING.md](CONTRIBUTING.md) the commands and rules.
 
 Recenter is a reminder, not medical advice.
+
+## Licence
+
+[MIT](LICENSE)
