@@ -4,7 +4,7 @@ Read PRD.md first; it is the source of truth. `src/EyeRest.Contracts` is the sha
 
 ## Commands (Git Bash)
 
-    export PATH=/d/Tools/dotnet:$PATH DOTNET_ROOT='D:\Tools\dotnet' DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
+    export PATH=/d/Resources/Tools/dotnet:$PATH DOTNET_ROOT='D:\Resources\Tools\dotnet' DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
     dotnet build src/EyeRest.App
     dotnet test tests/EyeRest.Core.Tests
     dotnet test tests/EyeRest.Data.Tests

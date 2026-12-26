@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 $Root = (Resolve-Path "$PSScriptRoot\..\..").Path
 $Exe = if ($env:EYEREST_EXE) { $env:EYEREST_EXE } else { "$Root\.artifacts\live\bin\EyeRest.App\release\Recenter.exe" }
 $Out = "$Root\.artifacts\live\out"
-$env:DOTNET_ROOT = 'D:\Tools\dotnet'
+$env:DOTNET_ROOT = 'D:\Resources\Tools\dotnet'
 New-Item -ItemType Directory -Force $Out | Out-Null
 
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing, System.Windows.Forms

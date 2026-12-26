@@ -147,7 +147,7 @@ Pre-break warning, idle detection, strict mode without Skip, data export, instal
 
 **Stack: C#, .NET 10 (LTS), WPF.** The app runs all day and depends on Windows features (sleep events, keyboard blocking, multi-monitor cover, tray), so native fits best. Electron would work with the Node.js already installed, but would use considerably more memory for a timer.
 
-The .NET SDK is not installed on this machine. It would go in `D:\Tools\dotnet` using Microsoft's official install script, with no administrator rights or system-wide changes. The shipped app is one self-contained `.exe`, so running it needs no .NET install.
+The .NET SDK is not installed on this machine. It would go in `D:\Resources\Tools\dotnet` using Microsoft's official install script, with no administrator rights or system-wide changes. The shipped app is one self-contained `.exe`, so running it needs no .NET install.
 
 ```
 EyeRest/

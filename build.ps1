@@ -1,7 +1,7 @@
 # Builds dist\Recenter.exe: one self-contained file, no .NET needed to run it.
 # Not compressed on purpose: compression makes a smaller file but costs far more memory while running.
 $ErrorActionPreference = 'Stop'
-$env:DOTNET_ROOT = 'D:\Tools\dotnet'
+$env:DOTNET_ROOT = 'D:\Resources\Tools\dotnet'
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
 $dotnet = Join-Path $env:DOTNET_ROOT 'dotnet.exe'
 if (-not (Test-Path $dotnet)) { $dotnet = 'dotnet' }
