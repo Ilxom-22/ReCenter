@@ -16,7 +16,7 @@ Windows, from the repo root in PowerShell. The .NET SDK is in `D:\Resources\Tool
 
 Android:
 
-- Tests and signed `android/Recenter-<version>.apk`: `powershell -ExecutionPolicy Bypass -File android\build.ps1`
+- Tests and signed `dist/android/Recenter-<version>.apk`: `powershell -ExecutionPolicy Bypass -File android\build.ps1`
 - Debug build: `. .\android\env.ps1; & $gradle -p android --offline :app:testDebugUnitTest :app:assembleDebug`
 - Live tests: install the debug APK on `emulator-5570`, then `android\test-live.ps1 -Part a` (`a` to `l`)
 
@@ -32,7 +32,7 @@ Android:
 
 ## Pitfalls
 
-- **The old version stays running.** `build.ps1` does not replace a running `dist\Recenter.exe`, and starting the app again only opens the old copy's window. Always finish with `update.ps1` and check the version.
+- **The old version stays running.** `build.ps1` does not replace a running `dist\windows\Recenter.exe`, and starting the app again only opens the old copy's window. Always finish with `update.ps1` and check the version.
 - Never test against real data: use `--data-dir <folder>`. `--speed 60` makes time pass faster.
 - Do not rename what still says EyeRest: the Android app ID, `%LOCALAPPDATA%\EyeRest`, mutexes and namespaces (`docs/decisions.md`).
 - `tools/UiDemo` and `tools/PlatformDemo` are not in `EyeRest.slnx`, so an interface change can break them unnoticed. Build them too.
@@ -44,7 +44,7 @@ Android:
 ## Before you finish
 
 - All tests pass in the app you changed, and in both when a shared rule changed.
-- Windows changed: `build.ps1`, `update.ps1`, then confirm that `dist\Recenter.exe` runs the new version.
+- Windows changed: `build.ps1`, `update.ps1`, then confirm that `dist\windows\Recenter.exe` runs the new version.
 - Android changed: raise both version numbers and build the APK.
 
 ## Read when relevant

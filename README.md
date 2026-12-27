@@ -47,12 +47,12 @@ You need Windows and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dot
 powershell -ExecutionPolicy Bypass -File build.ps1
 ```
 
-This creates `dist\Recenter.exe`. After later changes, `update.ps1` replaces the running copy with the new build.
+This creates `dist\windows\Recenter.exe`. After later changes, `update.ps1` replaces the running copy with the new build.
 
 To try it with fast time and separate data:
 
 ```powershell
-dist\Recenter.exe --data-dir C:\Temp\recenter-test --speed 60
+dist\windows\Recenter.exe --data-dir C:\Temp\recenter-test --speed 60
 ```
 
 For the phone version, see [android](android/README.md).
@@ -69,7 +69,7 @@ For the phone version, see [android](android/README.md).
 | `spec/scenarios` | Timing rules as data; both apps are tested against them |
 | `tests`, `tools` | Automated tests, live tests and demos |
 
-The code still uses the first name, EyeRest. [PRD.md](PRD.md) holds the requirements and [CONTRIBUTING.md](CONTRIBUTING.md) the commands and rules.
+The code still uses the first name, EyeRest. [PRD.md](PRD.md) holds the requirements and [AGENTS.md](AGENTS.md) the commands and rules.
 
 Recenter is a reminder, not medical advice.
 
