@@ -21,5 +21,5 @@ The scripts below expect the tools in one folder, `D:\Resources\Tools\android-to
 
 - `build.ps1` runs the tests and makes the signed `Recenter-<version>.apk`. It works offline, so Gradle must have downloaded the libraries before.
 - `release.jks` and `keystore.properties` are the signing key, made on the first build. They are not in git. Keep a copy: without them an update cannot replace the installed app.
-- `test-live.ps1 -Part a` to `i` check the debug build on an emulator started as `emulator-5570`.
+- `test-live.ps1 -Part a` to `l` check the debug build on an emulator started as `emulator-5570`.
 - `env.ps1` sets up the shared tools with our own temporary files and emulator.

@@ -1,6 +1,6 @@
 # Recenter for Android: requirements
 
-Status: **built 2026-12-24 (1.0), start-up check (1.1) and new name (1.2) 2026-12-25**. [../PRD.md](../PRD.md) stays the source of truth for the product. This document only says what differs on a phone or tablet. Items marked **[A]** are assumptions.
+[../PRD.md](../PRD.md) stays the source of truth for the product. This document only says what differs on a phone or tablet. Items marked **[A]** are assumptions.
 
 No accounts, sync, adverts, telemetry or network access: the app does not even request the internet permission.
 
@@ -10,7 +10,7 @@ No accounts, sync, adverts, telemetry or network access: the app does not even r
 - All timing rules T1-T15. The Kotlin engine must pass every file in `../spec/scenarios` unchanged.
 - Adherence, statistics, date ranges, streak, "Needs attention" (PRD 3.2, T14), hold to skip for 2.5 s below 60%.
 - The h:mm time format, the six colour themes, chime at start and end, snooze, partial breaks, pause choices, reset and delete history.
-- Settings, state and history use the desktop's JSON formats. History is not shared between the two apps.
+- State and history use the desktop's JSON formats, settings nearly so. Nothing is shared between the two apps.
 
 ## 2. Every desktop feature on Android
 
@@ -40,7 +40,7 @@ No accounts, sync, adverts, telemetry or network access: the app does not even r
 
 ## 4. Permissions
 
-Asked for one at a time on first start, each with its reason. The app says what does not work without it.
+One card lists everything still missing whenever the app is opened, each with its reason and an **Allow** button.
 
 | Permission | Why | Without it |
 |---|---|---|
@@ -51,21 +51,18 @@ Asked for one at a time on first start, each with its reason. The app says what 
 
 **Starting with the phone.** Many makers block it with their own Autostart switch, which Android gives no way to read (only Xiaomi's can be read, unofficially). So the app checks the result: it remembers in which restart the phone started it. If it was not started, the settings and the notification say so. The settings always have that maker's steps and a button to the page. A job every 15 minutes is the second way to start, and brings the app back if the phone stopped it.
 
-Permissions are checked every 10 seconds while the app runs, and a lost one shows in the notification.
+While the app runs it checks every 10 seconds, and the notification says so when breaks can no longer cover the screen, the phone limits the app again, or it may not start with the phone. A missing notification or usage access permission shows only in the card.
 
-**The battery setting turns itself off.** Android's own cleaning up of unused apps does not touch "display over other apps" or the battery exemption; it covers other permissions, and puts an app to sleep after three months. But makers such as Xiaomi and Vivo run their own battery manager, which rewrites the exemption. No app can prevent that. So on those phones **Allow** opens the maker's own page (on others only once the exemption was undone), and after that the app does not ask again because of the exemption alone, only when Android reports that the phone stopped the app (Android 11 and later).
+**The battery setting turns itself off.** Android's own cleaning up of unused apps does not touch "display over other apps" or the battery exemption; it covers other permissions, and puts an app to sleep after three months. But makers such as Xiaomi and Vivo run their own battery manager, which rewrites the exemption. No app can prevent that. So **Allow** opens the maker's own page: on Xiaomi always, on Vivo and others once the exemption was undone. After that the app does not ask again because of the exemption alone, only when Android reports that the phone stopped the app (Android 11 and later).
 
-The card on the dashboard stays simple: one line of reason and one **Allow** button per permission. Everything about phone makers is in the settings under "Keep Recenter running".
+The card on the dashboard stays simple: a short reason and one **Allow** button per permission. The battery item adds one sentence on what to choose where the maker's page is used. Everything else about phone makers is in the settings under "Keep Recenter running".
 
 It does not ask for the microphone, camera, contacts, phone, location or files. Full-screen apps and the open keyboard are noticed through an invisible window one pixel wide, which needs only the first permission.
 
-## 5. Technical design
+## 5. Technical requirements
 
-- Kotlin and Jetpack Compose; no other libraries in the app. Android 8.0 (API 26) and later **[A]**.
-- One module; the package `engine` holds the rules, statistics, time texts and storage formats without any Android code. The engine never reads a clock, as on the desktop.
-- One foreground service owns the engine and ticks about once a second only while the screen is on.
-- Lives in `android/` of this repository. Result: one signed `Recenter.apk`, installed by hand; no Play Store.
-- Tests write the data files of the debug build, which is a separate app (`com.eyerest.app.debug`) with a stand-in for other apps.
+- Android 8.0 (API 26) and later **[A]**. Kotlin and Jetpack Compose; no other libraries. [../docs/architecture.md](../docs/architecture.md) says how it is built.
+- One signed `Recenter-<version>.apk`, installed by hand; no Play Store.
 
 **Targets:** under 2% of the battery a day, and no work while the screen is off.
 

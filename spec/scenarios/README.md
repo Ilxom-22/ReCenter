@@ -1,6 +1,6 @@
 # Timing scenarios
 
-Data for the timing rules in PRD section 2. Every engine (C#, later Kotlin) must pass all `*.json` files here.
+Data for the timing rules in PRD section 2. Every engine (C# and Kotlin) must pass all `*.json` files here.
 All times are in seconds. Break types are `eye`, `move`, `long`.
 
 ## Scenario
@@ -9,7 +9,7 @@ A file is `{ "scenarios": [ ... ] }`. Each scenario has:
 
 | Field | Meaning |
 |---|---|
-| `name`, `rules` | Label, and the PRD rules (`T1`-`T13`) or acceptance checks (`A1`...) covered |
+| `name`, `rules` | Label, and the PRD rules (`T1`...) or acceptance checks (`A1`...) covered |
 | `start` | Wall time with offset (ISO 8601) at which the engine is created |
 | `settings` | Optional. Per-type overrides of the defaults: `{"eye": {"enabled", "intervalSeconds", "lengthSeconds"}}`, any subset |
 | `saved` | Optional saved state: `activeSeconds` per type, `pauses` per type (`{"until": time or null}`), `lastHeartbeat` |

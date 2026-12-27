@@ -1,10 +1,12 @@
-# Recenter: product requirements and build plan
+# Recenter: product requirements
 
 Status: **approved 2026-12-24**. Named "Recenter" since 2026-12-25; code, repository, Android app ID and data folder keep the working name "EyeRest", so updates keep history and permissions.
 
-Recenter is a minimal Windows tray app for one person. It interrupts long computer sessions with three kinds of break. It has no accounts, sync, telemetry or network access. An Android version follows later.
+Recenter is a minimal Windows tray app for one person. It interrupts long computer sessions with three kinds of break. It has no accounts, sync, telemetry or network access. [android/PRD.md](android/PRD.md) says what differs on Android.
 
-Items marked **[A]** are assumptions the original request did not settle. Check these first.
+**Who it is for:** mainly its owner, whose needs decide what gets built. The code is public and others may use it.
+
+Items marked **[A]** are assumptions the original request did not settle.
 
 ---
 
@@ -97,7 +99,7 @@ These rules are the heart of the product. The engine must follow them exactly.
 
 Visual style: always dark, one window, system font, one accent colour. Six colour themes (Violet, Ocean, Forest, Rose, Amber, Graphite) turn the hues of one palette and keep each colour's brightness, so contrast is the same in all; warnings keep their colours. The page is a dark diagonal gradient with a violet glow at the top left and a teal glow at the lower right; content sits on rounded, faintly bordered cards with inner tiles. Windows light mode is not followed; Windows high contrast replaces all colours with the system ones. Text meets WCAG AA contrast, keyboard focus is always visible, and there is no blur, shadow, window transparency or animation. The title bar is dark. The window opens at about 1180 x 740 (never larger than the work area) and stacks its cards when narrow. The palette lives in `src/Shared/Palette.xaml`, compiled into both the window and the break screen.
 
-**Time values.** Everywhere a length of time is shown, one hour or more is written as `h:mm h` (`1:00 h`, `2:11 h`, `10:05 h`), with the seconds cut off, not rounded. Under an hour, countdowns are `m:ss` (plain seconds on the break screen under a minute) and durations are `42 min` or `45 s`. Times of day (`until 14:30`) are not lengths of time. Screen-reader names may say it in words ("2 hours 11 minutes"). Boxes for values in minutes show `h:mm` from 60 minutes and accept minutes or `h:mm`. This rule also applies to the planned Android version.
+**Time values.** Everywhere a length of time is shown, one hour or more is written as `h:mm h` (`1:00 h`, `2:11 h`, `10:05 h`), with the seconds cut off, not rounded. Under an hour, countdowns are `m:ss` (plain seconds on the break screen under a minute) and durations are `42 min` or `45 s`. Times of day (`until 14:30`) are not lengths of time. Screen-reader names may say it in words ("2 hours 11 minutes"). Boxes for values in minutes show `h:mm` from 60 minutes and accept minutes or `h:mm`. This rule also applies to the Android version.
 
 ### 3.1 Break screen
 
@@ -140,51 +142,20 @@ Saving shows a toast at the bottom of the page: "Settings saved." for 4 s, or wh
 - Menu: Open, Start break (3 types), Pause / Resume, Quit.
 - Only one instance runs; launching again opens the existing window.
 
-## 4. Not in version 1
+## 4. Not in the product
 
-Pre-break warning, idle detection, strict mode without Skip, data export, installer, auto-update, translations.
+**Never:** accounts, sync or cloud; network access of any kind, including update checks; Salah times; features copied from the Refocus app without the owner's approval.
 
-## 5. Technical design
+**Not in version 1:** pre-break warning, idle detection, strict mode without Skip, data export, installer, translations.
 
-**Stack: C#, .NET 10 (LTS), WPF.** The app runs all day and depends on Windows features (sleep events, keyboard blocking, multi-monitor cover, tray), so native fits best. Electron would work with the Node.js already installed, but would use considerably more memory for a timer.
+## 5. Technical requirements
 
-The .NET SDK can be installed with Microsoft's official install script, without administrator rights or system-wide changes. The shipped app is one self-contained `.exe`, so running it needs no .NET install.
+[docs/architecture.md](docs/architecture.md) says how the apps are built.
 
-```
-EyeRest/
-  PRD.md
-  spec/scenarios/*.json     timing rules as data, reused by the Android version
-  src/EyeRest.Core/         engine, statistics, storage; no Windows or UI code
-  src/EyeRest.App/          WPF windows, tray, sleep/lock detection, break screen
-  tests/EyeRest.Core.Tests/
-```
-
-- **Engine:** a deterministic state machine. Time arrives as input and it never reads the clock itself, so hours of behaviour can be tested in milliseconds.
-- **Sleep detection:** this laptop uses Modern Standby, where suspend notifications are not dependable alone. Combine power events, lock/unlock events, and gaps in a one-second heartbeat measured on a clock that includes sleep.
-- **Storage:** `%LOCALAPPDATA%\EyeRest\`, with `settings.json`, `state.json` (counters, pauses, last heartbeat) and append-only `events.jsonl`. Files are replaced atomically. A damaged file is set aside and defaults are used; it must never prevent startup.
-- **Autostart:** a per-user `Run` registry entry, controlled by the setting.
-- **Dependencies:** none in the app. xUnit for tests only.
-- **Test switches:** `--data-dir <path>` isolates test data, and `--speed <n>` accelerates time.
-
-**Targets:** under 1% CPU on average when idle, under 150 MB private memory, countdown accurate to 1 s.
-
-## 6. Build plan
-
-The lead (Opus) defines interfaces, reviews every result and integrates. Sonnet subagents implement. No two agents edit the same files at once.
-
-| Step | Owner | Work | Done when |
-|---|---|---|---|
-| 0 | Lead | Install SDK, create solution and local git repository, define shared interfaces | Empty solution builds |
-| 1a | Sonnet A | Engine and scenario files (section 2) | Every rule T1-T13 has passing scenarios |
-| 1b | Sonnet B | Statistics and storage | Unit tests pass, including damaged files and midnight |
-| 1c | Sonnet C | Break screen, keyboard block, tray, sleep/lock detection, autostart | Works against a fake engine |
-| 1d | Sonnet D | Dashboard, settings, theme | Works against fake data |
-| 2 | Lead | Integrate and review | App runs end to end |
-| 3 | Sonnet E | Independent testing against this document, not the code | Written pass/fail report |
-| 4 | Sonnet A-D | Fix defects; E retests | Section 7 passes |
-| 5 | Lead | Build the `.exe` and a short README | Delivered |
-
-Steps 1a-1d run in parallel.
+- The Windows app is one self-contained `.exe` that needs no .NET install and no administrator rights.
+- Overlapping sleep, lock and missed time form one absence (T7), however Windows reports them.
+- Settings, counters and history are kept in one folder per user. A damaged file is set aside and defaults are used; it must never prevent startup.
+- **Targets:** under 1% CPU on average when idle, under 150 MB private memory, countdown accurate to 1 s.
 
 ## 7. Acceptance checks
 
@@ -202,11 +173,7 @@ Steps 1a-1d run in parallel.
 
 **Checks that need the user:** one real sleep and wake, one real sign-in for autostart, and a second monitor if available (this machine currently has one display). Testing will briefly cover the screen; those runs use short breaks and will be announced first.
 
-## 8. Risks
+## 8. Known risks
 
-- Windows or a company policy may block or warn about an unsigned `.exe`. This is checked early, in step 0.
+- Windows or a company policy may block or warn about an unsigned `.exe`.
 - Some security tools flag keyboard hooks. The hook is active only while a break is shown, and records nothing.
-
-## 9. Android, later
-
-Android cannot reuse the WPF code. It can reuse this document, the scenario files (which the Kotlin engine must also pass), the storage format and the visual design. Android restricts background work and covering the screen, so it needs its own short requirements document.
