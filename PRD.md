@@ -146,13 +146,14 @@ Saving shows a toast at the bottom of the page: "Settings saved." for 4 s, or wh
 
 **Never:** accounts, sync or cloud; network access of any kind, including update checks; Salah times; features copied from the Refocus app without the owner's approval.
 
-**Not in version 1:** pre-break warning, idle detection, strict mode without Skip, data export, installer, translations.
+**Not in version 1:** pre-break warning, idle detection, strict mode without Skip, data export, translations.
 
 ## 5. Technical requirements
 
 [docs/architecture.md](docs/architecture.md) says how the apps are built.
 
 - The Windows app is one self-contained `.exe` that needs no .NET install and no administrator rights.
+- A setup file installs it for the current user, with a Start menu shortcut, an optional desktop shortcut and an uninstall entry. Updating and uninstalling keep settings and history.
 - Overlapping sleep, lock and missed time form one absence (T7), however Windows reports them.
 - Settings, counters and history are kept in one folder per user. A damaged file is set aside and defaults are used; it must never prevent startup.
 - **Targets:** under 1% CPU on average when idle, under 150 MB private memory, countdown accurate to 1 s.

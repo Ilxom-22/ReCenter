@@ -2,6 +2,10 @@
 
 Newest first.
 
+## 2026-12-29 [tech] Inno Setup, installed per user
+Why: one file for any PC, with shortcuts and uninstall, and no administrator rights.
+Rejected: the app installing itself (more code to maintain), MSIX (needs a signing certificate).
+
 ## 2026-12-27 [tech] PRD.md stays the product and design document
 Why: it is accurate, and code comments and scenarios refer to its section and rule numbers. Keep those numbers.
 Rejected: `docs/product.md` and `docs/design.md` (a second copy would drift).

@@ -27,27 +27,29 @@ Every interval and length can be changed, and each type can be turned off.
 
 ## Install on Windows
 
-There is no ready-made download yet, so [build it](#build) first. You need 64-bit Windows; the finished app does not need .NET.
+There is no ready-made download yet, so [build it](#build) first. That gives you `Recenter-Setup-<version>.exe`, one file you can copy to any 64-bit Windows 10 or 11 PC. It needs no .NET and no administrator rights.
 
-1. Put `Recenter.exe` somewhere permanent, then run it. The file is not signed, so Windows may show a warning.
-2. Closing the window keeps Recenter running in the tray (it may be under the `^` arrow). Quit from the tray menu.
-3. It starts with Windows by default. Turn that off in Settings. If you move the file, run it once from its new place.
+1. Run the setup file. It is not signed, so Windows may warn you: choose **More info**, then **Run anyway**.
+2. Start Recenter from the Start menu or the desktop shortcut. Closing the window keeps it running in the tray (it may be under the `^` arrow). Quit from the tray menu.
+3. It starts with Windows by default. Turn that off in Settings.
+
+To update, run the newer setup file over the old one.
 
 Ctrl+Alt+Del always works during a break. Windows does not let any app block it.
 
 **Your data** is in `%LOCALAPPDATA%\EyeRest` (the first name of the app): settings, current counters and history. Errors, if any, are in `errors.log`.
 
-**To uninstall,** turn off "Start with Windows", quit, then delete the `.exe` and that folder.
+**To uninstall,** use Windows Settings, Apps, Installed apps. Your data stays; delete that folder to remove it too.
 
 ## Build
 
-You need Windows and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). In PowerShell:
+You need Windows, the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and, for the setup file, [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`winget install JRSoftware.InnoSetup`). In PowerShell:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File build.ps1
 ```
 
-This creates `dist\windows\Recenter.exe`. After later changes, `update.ps1` replaces the running copy with the new build.
+This creates `dist\windows\Recenter.exe` and the setup file next to it. After later changes, `update.ps1` replaces the installed or running copy with the new build.
 
 To try it with fast time and separate data:
 
